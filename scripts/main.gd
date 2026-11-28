@@ -2,6 +2,7 @@ extends Control
 const WORLD_SCRIPT=preload("res://scripts/world_controller.gd")
 const TRADE_SCRIPT=preload("res://scripts/apple_trade.gd")
 const WITCH_SCRIPT=preload("res://scripts/witch_rumor_system.gd")
+const SOCIAL_SCRIPT=preload("res://scripts/social_events.gd")
 var world_view
 var clock_label:Label
 var status_label:Label
@@ -10,6 +11,8 @@ var trade_system
 var nearby_npc:Node
 var elapsed:=0.0
 var jail_overlay:ColorRect
+var social_system
+var girlfriend_icon:Label
 func _ready()->void:
 	_setup_input()
 	_build_ui()
@@ -19,6 +22,9 @@ func _ready()->void:
 	trade_system=TRADE_SCRIPT.new()
 	add_child(trade_system)
 	trade_system.trade_message.connect(_show_message)
+	social_system=SOCIAL_SCRIPT.new()
+	add_child(social_system)
+	social_system.girlfriend_icon_changed.connect(_set_girlfriend_icon)
 	var witch=WITCH_SCRIPT.new()
 	add_child(witch)
 	GameState.state_changed.connect(_refresh)
@@ -58,6 +64,11 @@ func _build_ui()->void:
 	column.add_child(clock_label)
 	status_label=Label.new()
 	column.add_child(status_label)
+	girlfriend_icon=Label.new()
+	girlfriend_icon.text="👀 Girlfriend está de olho!"
+	girlfriend_icon.position=Vector2(650,12)
+	girlfriend_icon.visible=false
+	add_child(girlfriend_icon)
 	message_label=Label.new()
 	message_label.anchor_left=0.18
 	message_label.anchor_right=0.82
@@ -87,6 +98,10 @@ func _build_ui()->void:
 	_button(actions,"Vender 10",func():trade_system.offer_apple(10))
 	_button(actions,"Vender 40",func():trade_system.offer_apple(40))
 	_button(actions,"Vender 99",func():trade_system.offer_apple(99))
+	_button(actions,"Empréstimo 10",func():social_system.request_loan("loan_shark_01",10))
+	_button(actions,"Empréstimo 20",func():social_system.request_loan("loan_shark_01",20))
+	_button(actions,"Cobrar",social_system.collect_loan)
+	_button(actions,"Aliança",social_system.wear_ring)
 	_button(actions,"Dormir",GameState.sleep_until_morning)
 	_button(actions,"Status",_show_status)
 	_button(actions,"Salvar",_save)
@@ -102,12 +117,19 @@ func _update_nearby()->void:
 	nearby_npc=null
 	if not is_instance_valid(world_view) or not is_instance_valid(world_view.get("player")):return
 	var best:=90.0
+	var near_woman := false
 	for actor in world_view.get("npc_nodes"):
+		if is_instance_valid(actor) and actor.get("is_female") and world_view.player.global_position.distance_to(actor.global_position) < 115.0:
+			near_woman = true
 		if not is_instance_valid(actor):continue
 		var d:float=world_view.player.global_position.distance_to(actor.global_position)
 		if d<best:
 			best=d
 			nearby_npc=actor
+	social_system.check_jealousy(near_woman)
+	social_system.check_duplicate_skins(world_view.get("npc_nodes"))
+func _set_girlfriend_icon(show:bool)->void:
+	if is_instance_valid(girlfriend_icon):girlfriend_icon.visible=show
 func _interact(action:String)->void:
 	if not is_instance_valid(nearby_npc):
 		_show_message("Aproxime-se de um NPC para interagir.")
@@ -117,7 +139,10 @@ func _refresh()->void:
 	if not is_instance_valid(clock_label):return
 	var period:="manhã" if GameState.hour<12 else ("tarde" if GameState.hour<20 else "noite")
 	clock_label.text="Dia %d | %02d:00 | %s" % [GameState.day,GameState.hour,period]
-	status_label.text="Hyato Corvü, 18 | Vida %d/100 | $%d | Maçãs %d | %s" % [GameState.health,GameState.coins,GameState.apples,GameState.civil_status]
+	var stars := int(ceil(float(GameState.health) / 10.0))
+	status_label.text="Hyato Corvü, 18 | Vida %s☆ | $%d | Maçãs %d | %s" % ["★".repeat(stars),GameState.coins,GameState.apples,GameState.civil_status]
+	if GameState.health <= 25: status_label.add_theme_color_override("font_color",Color("#ff5555"))
+	else: status_label.remove_theme_color_override("font_color")
 func _show_message(text:String)->void:
 	if is_instance_valid(message_label):message_label.text=text
 	_refresh()
