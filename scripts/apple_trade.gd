@@ -11,6 +11,9 @@ func offer_apple(price: int) -> void:
 	var reaction := randf()
 	if price <= 10 or reaction < 0.35:
 		GameState.sell_apple(price)
+		if price == 99:
+			var social = get_tree().get_first_node_in_group("social_system")
+			if social: social.record_action("apple_99")
 		trade_message.emit("O comprador aceitou a oferta de %d moedas." % price)
 	elif reaction < 0.75:
 		trade_message.emit("O comprador reclamou: Está caro! Faça um desconto.")
