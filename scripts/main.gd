@@ -3,6 +3,8 @@ const WORLD_SCRIPT=preload("res://scripts/world_controller.gd")
 const TRADE_SCRIPT=preload("res://scripts/apple_trade.gd")
 const WITCH_SCRIPT=preload("res://scripts/witch_rumor_system.gd")
 const SOCIAL_SCRIPT=preload("res://scripts/social_events.gd")
+const DIALOGUE_SCRIPT=preload("res://scripts/npc_dialogue_system.gd")
+const JOYSTICK_SCRIPT=preload("res://scripts/virtual_joystick.gd")
 var world_view
 var clock_label:Label
 var status_label:Label
@@ -21,6 +23,12 @@ var menu_panel: PanelContainer
 var menu_content: VBoxContainer
 var menu_tab := "Status"
 var history_entries: Array[String] = []
+var interaction_bar: HBoxContainer
+var conversation_panel: PanelContainer
+var conversation_system
+var conversation_text: Label
+var conversation_choices: VBoxContainer
+var active_conversation := false
 func _ready()->void:
 	_setup_input()
 	_build_ui()
@@ -33,6 +41,9 @@ func _ready()->void:
 	trade_system.trade_message.connect(_show_message)
 	social_system=SOCIAL_SCRIPT.new()
 	add_child(social_system)
+	conversation_system=DIALOGUE_SCRIPT.new()
+	add_child(conversation_system)
+	add_to_group("game_ui")
 	social_system.girlfriend_icon_changed.connect(_set_girlfriend_icon)
 	witch_system=WITCH_SCRIPT.new()
 	add_child(witch_system)
@@ -116,28 +127,26 @@ func _build_ui()->void:
 	message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	message_label.add_theme_color_override("font_color",Color("#fff0cf"))
 	add_child(message_label)
-	_add_touch_direction("▲", "move_up", Vector2(92, -150))
-	_add_touch_direction("▼", "move_down", Vector2(92, -48))
-	_add_touch_direction("◀", "move_left", Vector2(40, -99))
-	_add_touch_direction("▶", "move_right", Vector2(144, -99))
-	var action_scroll := ScrollContainer.new()
-	action_scroll.anchor_left=0.23
-	action_scroll.anchor_right=0.98
-	action_scroll.anchor_top=0.91
-	action_scroll.anchor_bottom=0.99
-	action_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
-	action_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(action_scroll)
-	var actions:=HBoxContainer.new()
-	actions.add_theme_constant_override("separation",7)
-	actions.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	action_scroll.add_child(actions)
-	_button(actions,"Falar",func():_interact("talk"))
-	_button(actions,"Beijar",func():_interact("kiss"))
-	_button(actions,"Namorar",func():_interact("date"))
-	_button(actions,"Bater",func():_interact("hit"))
-	_button(actions,"Visitar",func():_interact("visit"))
-	_button(actions,"Dormir",GameState.sleep_until_morning)
+	var joystick=JOYSTICK_SCRIPT.new()
+	joystick.position=Vector2(28,-150)
+	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joystick.size=Vector2(120,120)
+	joystick.direction_changed.connect(_on_joystick_direction)
+	add_child(joystick)
+	interaction_bar=HBoxContainer.new()
+	interaction_bar.anchor_left=0.5
+	interaction_bar.anchor_right=0.5
+	interaction_bar.anchor_top=1.0
+	interaction_bar.anchor_bottom=1.0
+	interaction_bar.offset_left=-115
+	interaction_bar.offset_right=115
+	interaction_bar.offset_top=-62
+	interaction_bar.offset_bottom=-8
+	interaction_bar.add_theme_constant_override("separation",10)
+	add_child(interaction_bar)
+	_button(interaction_bar,"Conversar",func():_interact("talk"))
+	_button(interaction_bar,"Beijar",func():_interact("kiss"))
+	interaction_bar.visible=false
 
 func _panel_style(fill:Color,border:Color,border_width:int=2,radius:int=12)->StyleBoxFlat:
 	var style:=StyleBoxFlat.new()
@@ -282,19 +291,30 @@ func _on_notification(message:String)->void:
 	if is_instance_valid(menu_panel) and menu_tab=="Histórico":
 		_show_menu_tab("Histórico")
 
+func _on_joystick_direction(direction:Vector2)->void:
+	for action in ["move_left","move_right","move_up","move_down"]:
+		Input.action_release(action)
+	if direction.x < -0.2: Input.action_press("move_left",abs(direction.x))
+	elif direction.x > 0.2: Input.action_press("move_right",direction.x)
+	if direction.y < -0.2: Input.action_press("move_up",abs(direction.y))
+	elif direction.y > 0.2: Input.action_press("move_down",direction.y)
+
 func _update_nearby()->void:
 	nearby_npc=null
-	if not is_instance_valid(world_view) or not is_instance_valid(world_view.get("player")):return
-	var best:=90.0
+	if not is_instance_valid(world_view) or not is_instance_valid(world_view.get("player")):
+		interaction_bar.visible=false
+		return
+	var best:=115.0
 	var near_woman := false
 	for actor in world_view.get("npc_nodes"):
-		if is_instance_valid(actor) and actor.get("is_female") and actor.get("npc_id") != GameState.girlfriend_id and world_view.player.global_position.distance_to(actor.global_position) < 115.0:
-			near_woman = true
 		if not is_instance_valid(actor):continue
+		if actor.get("is_female") and actor.get("npc_id") != GameState.girlfriend_id and world_view.player.global_position.distance_to(actor.global_position) < 115.0:
+			near_woman = true
 		var d:float=world_view.player.global_position.distance_to(actor.global_position)
 		if d<best:
 			best=d
 			nearby_npc=actor
+	interaction_bar.visible=is_instance_valid(nearby_npc) and not active_conversation
 	social_system.check_jealousy(near_woman)
 	duplicate_elapsed += get_process_delta_time()
 	if duplicate_elapsed >= 3.0:
@@ -303,10 +323,84 @@ func _update_nearby()->void:
 func _set_girlfriend_icon(show:bool)->void:
 	if is_instance_valid(girlfriend_icon):girlfriend_icon.visible=show
 func _interact(action:String)->void:
-	if not is_instance_valid(nearby_npc):
-		_show_message("Aproxime-se de um NPC para interagir.")
-		return
-	nearby_npc.call("interact", action)
+	if is_instance_valid(nearby_npc):nearby_npc.call("interact",action)
+
+func start_conversation(npc_name:String)->void:
+	if is_instance_valid(conversation_panel):conversation_panel.queue_free()
+	active_conversation=true
+	interaction_bar.visible=false
+	conversation_panel=PanelContainer.new()
+	conversation_panel.anchor_left=0.5
+	conversation_panel.anchor_right=0.5
+	conversation_panel.anchor_top=0.5
+	conversation_panel.anchor_bottom=0.5
+	conversation_panel.offset_left=-280
+	conversation_panel.offset_right=280
+	conversation_panel.offset_top=-245
+	conversation_panel.offset_bottom=245
+	conversation_panel.z_index=35
+	conversation_panel.add_theme_stylebox_override("panel",_panel_style(Color("#18231f"),Color("#d0a85e"),3,18))
+	add_child(conversation_panel)
+	var layout:=VBoxContainer.new()
+	layout.add_theme_constant_override("separation",9)
+	conversation_panel.add_child(layout)
+	var header:=HBoxContainer.new()
+	layout.add_child(header)
+	var title:=Label.new()
+	title.text="CONVERSA COM "+npc_name.to_upper()
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color",Color("#f2d49b"))
+	header.add_child(title)
+	var close:=Button.new()
+	close.text="✕"
+	_style_button(close)
+	close.pressed.connect(_end_conversation)
+	header.add_child(close)
+	conversation_text=Label.new()
+	conversation_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	conversation_text.custom_minimum_size.y=85
+	conversation_text.add_theme_color_override("font_color",Color("#fff0d4"))
+	layout.add_child(conversation_text)
+	var categories:=HBoxContainer.new()
+	layout.add_child(categories)
+	for category in ["Negativa","Neutra","Positiva","Acusa"]:
+		_button(categories,category,func():_show_conversation_category(category))
+	conversation_choices=VBoxContainer.new()
+	conversation_choices.add_theme_constant_override("separation",6)
+	layout.add_child(conversation_choices)
+	conversation_system.begin(npc_name)
+	_render_conversation({"npc":npc_name+": Olá. Você queria conversar comigo?"})
+	_show_conversation_category("Neutra")
+
+func _show_conversation_category(category:String)->void:
+	for child in conversation_choices.get_children():child.queue_free()
+	var options:Array=[]
+	match category:
+		"Negativa":options=conversation_system.negative_options
+		"Neutra":options=conversation_system.neutral_options
+		"Positiva":options=conversation_system.positive_options
+		"Acusa":options=conversation_system.accusation_options
+	for index in range(4):
+		var phrase:String=str(options[index])
+		_button(conversation_choices,phrase,func():_choose_conversation(category,index))
+
+func _choose_conversation(category:String,index:int)->void:
+	var result:Dictionary=conversation_system.respond(category,index)
+	_render_conversation(result)
+	if result.get("ended",false) or (category=="Acusa" and index==1):
+		get_tree().create_timer(2.0).timeout.connect(_end_conversation)
+	else:
+		_show_conversation_category("Neutra" if category=="Acusa" else category)
+
+func _render_conversation(result:Dictionary)->void:
+	if is_instance_valid(conversation_text):conversation_text.text=str(result.get("npc",""))
+
+func _end_conversation()->void:
+	if is_instance_valid(conversation_panel):conversation_panel.queue_free()
+	conversation_panel=null
+	active_conversation=false
+	_update_nearby()
+
 func _refresh()->void:
 	if not is_instance_valid(clock_label):return
 	var period:="manhã" if GameState.hour<12 else ("tarde" if GameState.hour<20 else "noite")
