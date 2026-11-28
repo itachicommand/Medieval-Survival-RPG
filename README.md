@@ -12,7 +12,7 @@ RPG medieval 2D top-down para Android, em orientação horizontal (landscape), d
 - Hyato Corvü, 18 anos (idade fixa).
 - Começa com 50 moedas e 100 pontos de vida.
 - Relógio de 00 a 23; dormir avança para 06:00 do dia seguinte.
-- Mundo top-down gerado por código com 120 marcadores de casas distribuídas em bairros.
+- Mundo top-down gerado por código com 200 marcadores de casas distribuídas em bairros (16 colunas por 13 fileiras, com 8 espaços reservados).
 - Hyato controlável por WASD/setas e joystick virtual touch.
 - NPCs com identificadores próprios e catálogo de skins reutilizáveis.
 - Princesa Abbe é personagem única, fora do sorteio comum; instância identificada por `princess_abbe`.
@@ -45,6 +45,6 @@ Abra o projeto no Godot 4.3 ou superior e execute `scenes/TitleScreen.tscn`.
 
 ## Limitações conhecidas do protótipo
 - Arte dos personagens e do cenário de jogo ainda usa formas temporárias; o fundo pixel-art da tela inicial já foi adicionado.
-- As 120 casas são marcadores no mapa, não 120 interiores completos.
+- As 200 casas são marcadores no mapa, não 120 interiores completos.
 - Ainda faltam arte final anime 2D, spritesheets e animações reais, interiores, pathfinding/rotinas completas, conteúdo completo dos 5.000 diálogos, áudio e testes em aparelhos Android.
 - O salvamento persiste o estado listado acima; estados transitórios de animação, posição exata de efeitos/partículas e objetos temporários de cenas não são persistidos.
