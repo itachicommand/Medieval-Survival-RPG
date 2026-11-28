@@ -14,7 +14,7 @@ var jail_overlay:ColorRect
 var social_system
 var girlfriend_icon:Label
 var duplicate_elapsed := 0.0
-var health_warning: ColorRect
+var health_warning: Control
 var witch_system
 var newspaper_panel: PanelContainer
 func _ready()->void:
@@ -75,11 +75,19 @@ func _build_ui()->void:
 	girlfriend_icon.position=Vector2(650,12)
 	girlfriend_icon.visible=false
 	add_child(girlfriend_icon)
-	health_warning=ColorRect.new()
-	health_warning.color=Color(0.9,0.05,0.05,0.0)
+	health_warning=Control.new()
 	health_warning.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	health_warning.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(health_warning)
+	for edge in range(4):
+		var strip := ColorRect.new()
+		strip.color = Color("#ed3030")
+		if edge == 0: strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); strip.custom_minimum_size.y = 8
+		elif edge == 1: strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); strip.custom_minimum_size.y = 8
+		elif edge == 2: strip.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); strip.custom_minimum_size.x = 8
+		else: strip.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); strip.custom_minimum_size.x = 8
+		strip.visible = false
+		health_warning.add_child(strip)
 	message_label=Label.new()
 	message_label.anchor_left=0.18
 	message_label.anchor_right=0.82
@@ -88,17 +96,22 @@ func _build_ui()->void:
 	message_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	add_child(message_label)
-	_add_touch_direction("↑", "move_up", Vector2(92, 490))
-	_add_touch_direction("↓", "move_down", Vector2(92, 590))
-	_add_touch_direction("←", "move_left", Vector2(40, 540))
-	_add_touch_direction("→", "move_right", Vector2(144, 540))
+	_add_touch_direction("↑", "move_up", Vector2(92, -150))
+	_add_touch_direction("↓", "move_down", Vector2(92, -48))
+	_add_touch_direction("←", "move_left", Vector2(40, -99))
+	_add_touch_direction("→", "move_right", Vector2(144, -99))
+	var action_scroll := ScrollContainer.new()
+	action_scroll.anchor_left=0.02
+	action_scroll.anchor_right=0.98
+	action_scroll.anchor_top=0.90
+	action_scroll.anchor_bottom=0.99
+	action_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	action_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(action_scroll)
 	var actions:=HBoxContainer.new()
-	actions.anchor_left=0.02
-	actions.anchor_right=0.98
-	actions.anchor_top=0.90
-	actions.anchor_bottom=0.99
 	actions.add_theme_constant_override("separation",4)
-	add_child(actions)
+	actions.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	action_scroll.add_child(actions)
 	_button(actions,"Falar",func():_interact("talk"))
 	_button(actions,"Beijar",func():_interact("kiss"))
 	_button(actions,"Namorar",func():_interact("date"))
@@ -157,10 +170,10 @@ func _refresh()->void:
 	status_label.text="Hyato Corvü, 18 | Vida %s☆ | $%d | Maçãs %d | %s" % ["★".repeat(stars),GameState.coins,GameState.apples,GameState.civil_status]
 	if GameState.health <= 25:
 		status_label.add_theme_color_override("font_color",Color("#ff5555"))
-		health_warning.color=Color(0.9,0.02,0.02,0.18)
+		for strip in health_warning.get_children(): strip.visible = true
 	else:
 		status_label.remove_theme_color_override("font_color")
-		health_warning.color=Color(0.9,0.02,0.02,0.0)
+		for strip in health_warning.get_children(): strip.visible = false
 func _show_message(text:String)->void:
 	if is_instance_valid(message_label):message_label.text=text
 	_refresh()
@@ -201,6 +214,7 @@ func _exit_game()->void:
 func _add_touch_direction(label_text:String, action:String, point:Vector2)->void:
 	var button:=Button.new()
 	button.text=label_text
+	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.position=point
 	button.size=Vector2(48,48)
 	button.add_theme_font_size_override("font_size",22)
