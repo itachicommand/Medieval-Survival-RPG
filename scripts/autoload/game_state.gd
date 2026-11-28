@@ -72,7 +72,13 @@ func advance_hour() -> void:
 		notification_requested.emit("Hyato está com muita fome. Procure comida!")
 	if thirst <= 20:
 		notification_requested.emit("Hyato está com sede. Encontre água!")
-	if hour >= 24:
+	if hour == 5 and night_swoon_prevented_day != day:
+		health = maxi(0, health - 10)
+		hour = 6
+		day += 1
+		notification_requested.emit("Hyato desmaiou ao amanhecer e acordou no dia seguinte, exausto.")
+		day_changed.emit(day)
+	elif hour >= 24:
 		hour = 0
 		day += 1
 		for record_index in range(night_kill_records.size()):
