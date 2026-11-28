@@ -1,29 +1,31 @@
 # Medieval Survival RPG
 
-RPG medieval de sobrevivência 2D animado, para Android em orientação horizontal, desenvolvido em **Godot 4**.
+RPG medieval 2D top-down para Android, em orientação horizontal (landscape), desenvolvido em Godot 4.
 
 ## Protagonista
 - Hyato Corvü, 18 anos (idade fixa).
-- 50 moedas iniciais.
-- Mundo medieval gigante com **no mínimo 100 casas** (meta mínima, não limite), NPCs reutilizando skins, relações, economia e consequências.
+- Começa com 50 moedas e 100 pontos de vida.
+- Relógio de 00 a 23; dormir avança para 06:00 do dia seguinte.
+- Salvamento local automático e manual.
 
-## Estrutura atual
-- `project.godot`: configuração inicial Godot 4, landscape e renderer mobile.
-- `scenes/Main.tscn` + `scripts/main.gd`: interface inicial de protótipo.
-- `scripts/autoload/game_state.gd`: estado do jogador, relógio, economia, relacionamentos, prisão e salvamento local.
-- `scripts/npc_interaction.gd`: conversas, beijo associado à skin da NPC, namoro e agressão.
-- `scripts/apple_trade.gd`: negociação de maçãs e reações de compradores.
-- `scripts/witch_rumor_system.gd`: evento raro de boato de bruxaria.
-- `data/witch_suspects.json`: lista fixa de 199 NPCs mulheres.
-- `data/npc_skins.json`: catálogo inicial de skins reutilizáveis.
-- `docs/GAME_DESIGN.md`: documento de mecânicas e roteiro de desenvolvimento.
+## Sistemas incluídos no protótipo atual
+- Mundo top-down gerado por código com 120 casas distribuídas em bairros.
+- Hyato controlável por WASD/setas e botões direcionais touch.
+- NPCs com identificadores próprios e catálogo de skins reutilizáveis.
+- Princesa Abbe é personagem única, fora do sorteio comum; instância identificada por princess_abbe.
+- Interações por proximidade: conversar, beijar, iniciar namoro, agredir e visitar a Girlfriend.
+- O evento de beijo transmite o ID e a skin exata da NPC para o ponto de conexão da arte.
+- Uma única Girlfriend oficial, término por traição, aparição visual da ex e espera de 4 dias.
+- Visita carinhosa e cura completa se a vida estiver abaixo de 69; bloqueio de visita por 7 dias após a libertação.
+- Primeiro golpe gera aviso; segundo golpe contra a mesma pessoa chama guardas e inicia julgamento.
+- Tribunal com 70% de absolvição e 30% de condenação; prisão, tela escura e retorno após 7 meses.
+- Chance de 20% de término durante a condenação.
+- Compra de maçãs por 5 moedas e revenda por 5, 10, 40 ou 99, com reações dos compradores.
+- Boato raro de bruxaria com chance diária de 2%, intervalo mínimo de 18 dias e lista de 199 mulheres.
+- Status, relógio, moedas, vida, inventário, salvamento e saída.
 
-## Abrir o projeto
-Abra esta pasta no Godot 4.x e execute o projeto. O protótipo atual contém a fundação de código e interface; mapa explorável, sprites, animações, controles touch, diálogos visuais e cenas ilustradas ainda serão construídos nas próximas etapas.
+## Executar
+Abra o projeto no Godot 4.3 ou superior e execute scenes/Main.tscn.
 
-## Próximas etapas
-1. Mapa top-down gigante com pelo menos 100 casas, dividido em regiões/setores para otimização mobile; Hyato animado, colisões e controles.
-2. NPCs no mundo, skins e cenas de beijo vinculadas à aparência selecionada.
-3. Relacionamentos e rotinas de NPCs.
-4. Tribunal, guardas e transição visual da prisão.
-5. Eventos narrativos, economia completa, áudio e otimização Android.
+## Importante: estado do desenvolvimento
+Esta é uma base jogável/protótipo de sistemas. O cenário, casas e personagens ainda usam formas e cores temporárias. Ainda faltam arte final anime 2D, spritesheets e animações reais, ilustrações de beijo por skin, colisões e interiores das casas, pathfinding/rotinas completas de NPCs, diálogos ramificados, economia com compradores posicionados no mundo, tribunal ilustrado com elenco, áudio, otimização e testes em aparelhos Android. O mapa atual contém 120 marcadores de casas, não 120 interiores construídos.
