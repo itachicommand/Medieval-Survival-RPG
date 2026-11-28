@@ -50,12 +50,12 @@ func _ready() -> void:
 
 func begin(npc_name: String) -> Dictionary:
 	current_npc_name = npc_name
-	exchange_count = 0
-	mood = 0
-	last_topic = "neutral"
-	accusation_used = false
-	for key in category_counts.keys():
-		category_counts[key] = 0
+	var saved: Dictionary = GameState.dialogue_progress.get(npc_name, {})
+	exchange_count = int(saved.get("exchange_count", 0))
+	mood = int(saved.get("mood", 0))
+	last_topic = str(saved.get("last_topic", "neutral"))
+	accusation_used = bool(saved.get("accusation_used", false))
+	category_counts = saved.get("category_counts", {"neutral": 0, "positive": 0, "negative": 0, "accusation": 0}).duplicate()
 	return {
 		"npc": "%s: Olá. Você queria conversar comigo?" % current_npc_name,
 		"options": neutral_options.duplicate(),
@@ -94,6 +94,14 @@ func respond(category: String, option_index: int) -> Dictionary:
 	var reply := _npc_reply(category, chosen, bank_key)
 	var ended := category == "Negativa" and mood <= -3
 	var next_options: Array = [] if ended else _options_for_mood()
+	GameState.dialogue_progress[current_npc_name] = {
+		"exchange_count": exchange_count,
+		"mood": mood,
+		"last_topic": last_topic,
+		"accusation_used": accusation_used,
+		"category_counts": category_counts.duplicate()
+	}
+	GameState.save_game()
 	return {
 		"npc": "%s: %s" % [current_npc_name, reply],
 		"options": next_options,
