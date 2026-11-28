@@ -43,4 +43,6 @@ func visit_as_girlfriend() -> void:
 	if GameState.girlfriend_id != npc_id:
 		npc_reacted.emit(npc_id, "Esta NPC não é sua Girlfriend atual.")
 	else:
-		npc_reacted.emit(npc_id, GameState.visit_girlfriend())
+		var social = get_tree().get_first_node_in_group("social_system")
+		if social: npc_reacted.emit(npc_id, social.girlfriend_visit())
+		else: npc_reacted.emit(npc_id, GameState.visit_girlfriend())
