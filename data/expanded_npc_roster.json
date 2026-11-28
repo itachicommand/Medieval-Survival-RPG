@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Elenco especial aprovado para Medieval Survival RPG. Somente os seis NPCs listados abaixo são adicionados como personagens especiais; moradores comuns e Princesa Abbe permanecem no sistema existente.",
+  "description": "Elenco especial aprovado para Medieval Survival RPG: os seis NPCs especiais novos e a Princesa Abbe, personagem única já existente no projeto.",
   "characters": [
     {
       "id": "beggar_marta",
@@ -118,6 +118,21 @@
         "espalhar_rumores"
       ],
       "unique": true
+    },
+    {
+      "id": "princess_abbe",
+      "name": "Princesa Abbe",
+      "role": "princesa",
+      "gender": "female",
+      "spawn": {
+        "district": "sistema_existente",
+        "schedule": "sistema_existente"
+      },
+      "behavior": [
+        "personagem_existente_preservada"
+      ],
+      "unique": true,
+      "existing_character": true
     }
   ],
   "global_rules": {
