@@ -112,7 +112,7 @@ func _interact(action:String)->void:
 	if not is_instance_valid(nearby_npc):
 		_show_message("Aproxime-se de um NPC para interagir.")
 		return
-	nearby_npc.interact(action)
+	nearby_npc.call("interact", action)
 func _refresh()->void:
 	if not is_instance_valid(clock_label):return
 	var period:="manhã" if GameState.hour<12 else ("tarde" if GameState.hour<20 else "noite")
