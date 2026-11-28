@@ -217,10 +217,14 @@ func _toggle_menu()->void:
 	outer.add_child(tabs)
 	for tab in ["Status","Histórico","Inventário","Ações"]:
 		_button(tabs,tab,func():_show_menu_tab(tab))
+	var menu_scroll:=ScrollContainer.new()
+	menu_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	menu_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(menu_scroll)
 	menu_content=VBoxContainer.new()
-	menu_content.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	menu_content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	menu_content.add_theme_constant_override("separation",8)
-	outer.add_child(menu_content)
+	menu_scroll.add_child(menu_content)
 	_show_menu_tab(menu_tab)
 
 func _show_menu_tab(tab:String)->void:
@@ -390,6 +394,7 @@ func _show_newspaper(article: String) -> void:
 	layout.add_child(story)
 	var close := Button.new()
 	close.text = "Fechar jornal"
+	_style_button(close)
 	close.pressed.connect(func(): newspaper_panel.queue_free())
 	layout.add_child(close)
 
@@ -424,5 +429,6 @@ func show_kiss_scene(skin_id: String) -> void:
 	layout.add_child(caption)
 	var close := Button.new()
 	close.text = "Continuar"
+	_style_button(close)
 	close.pressed.connect(func(): overlay.queue_free())
 	layout.add_child(close)
