@@ -13,6 +13,7 @@ var elapsed:=0.0
 var jail_overlay:ColorRect
 var social_system
 var girlfriend_icon:Label
+var duplicate_elapsed := 0.0
 func _ready()->void:
 	_setup_input()
 	_build_ui()
@@ -127,7 +128,10 @@ func _update_nearby()->void:
 			best=d
 			nearby_npc=actor
 	social_system.check_jealousy(near_woman)
-	social_system.check_duplicate_skins(world_view.get("npc_nodes"))
+	duplicate_elapsed += get_process_delta_time()
+	if duplicate_elapsed >= 3.0:
+		duplicate_elapsed = 0.0
+		social_system.check_duplicate_skins(world_view.get("npc_nodes"))
 func _set_girlfriend_icon(show:bool)->void:
 	if is_instance_valid(girlfriend_icon):girlfriend_icon.visible=show
 func _interact(action:String)->void:
