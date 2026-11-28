@@ -431,7 +431,10 @@ func _interact(action:String)->void:
 		return
 	if action == "assassinate":
 		if GameState.assassinate_npc(str(nearby_npc.get("npc_id")), str(nearby_npc.get("npc_name"))):
-			nearby_npc.queue_free()
+			if is_instance_valid(world_view):
+				world_view.replace_npc_after_death(nearby_npc)
+			else:
+				nearby_npc.queue_free()
 			nearby_npc = null
 			_update_nearby()
 		return
