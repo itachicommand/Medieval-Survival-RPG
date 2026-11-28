@@ -106,13 +106,13 @@ func _enter_jail() -> void:
 		civil_status = "Solteiro"
 		relationship_changed.emit()
 		notification_requested.emit("Sua namorada terminou o relacionamento.")
-	elif girlfriend_id != "":
-		girlfriend_blocked_until_day = day + 7
 	jail_sequence_started.emit()
 	save_game()
 
 func _release_from_jail() -> void:
 	is_in_jail = false
+	if girlfriend_id != "":
+		girlfriend_blocked_until_day = day + 7
 	jail_days_remaining = 0
 	health = MAX_HEALTH
 	notification_requested.emit("7 meses depois... Você voltou para casa.")
