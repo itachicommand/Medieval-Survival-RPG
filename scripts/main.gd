@@ -36,6 +36,10 @@ var near_home := false
 var shop_button: Button
 var assassinate_button: Button
 var donate_button: Button
+var house_button: Button
+var near_house_id := ""
+var outside_house_position := Vector2.ZERO
+var interior_overlay: Control
 func _ready()->void:
 	history_entries = GameState.history_entries.duplicate()
 	_setup_input()
@@ -160,8 +164,8 @@ func _build_ui()->void:
 	interaction_bar.anchor_right=0.5
 	interaction_bar.anchor_top=1.0
 	interaction_bar.anchor_bottom=1.0
-	interaction_bar.offset_left=-300
-	interaction_bar.offset_right=300
+	interaction_bar.offset_left=-350
+	interaction_bar.offset_right=350
 	interaction_bar.offset_top=-62
 	interaction_bar.offset_bottom=-8
 	interaction_bar.add_theme_constant_override("separation",10)
@@ -171,9 +175,11 @@ func _build_ui()->void:
 	shop_button = _button(interaction_bar,"Comprar",func():_interact("shop"))
 	assassinate_button = _button(interaction_bar,"Assassinar",func():_interact("assassinate"))
 	donate_button = _button(interaction_bar,"Doar 5",func():_interact("donate"))
+	house_button = _button(interaction_bar,"Entrar",func():_interact("enter_house"))
 	shop_button.visible = false
 	assassinate_button.visible = false
 	donate_button.visible = false
+	house_button.visible = false
 	interaction_bar.visible=false
 	sleep_button = Button.new()
 	sleep_button.text = "Entrar e dormir"
@@ -358,11 +364,23 @@ func _on_joystick_direction(direction:Vector2)->void:
 
 func _update_nearby()->void:
 	nearby_npc=null
+	near_house_id = ""
 	near_home = false
+	if GameState.is_inside_house:
+		interaction_bar.visible = false
+		return
 	if not is_instance_valid(world_view) or not is_instance_valid(world_view.get("player")):
 		interaction_bar.visible=false
 		return
 	var best:=115.0
+	var nearest_door := 65.0
+	for door in get_tree().get_nodes_in_group("house_door"):
+		if not is_instance_valid(door):
+			continue
+		var door_distance: float = world_view.player.global_position.distance_to(door.global_position)
+		if door_distance < nearest_door:
+			nearest_door = door_distance
+			near_house_id = str(door.get_meta("house_id", ""))
 	near_home = world_view.player.global_position.distance_to(Vector2(1440,1160)) < 105.0
 	if is_instance_valid(sleep_button):
 		sleep_button.visible = near_home and GameState.hour >= 20 and not GameState.is_sleeping
@@ -375,7 +393,9 @@ func _update_nearby()->void:
 		if d<best:
 			best=d
 			nearby_npc=actor
-	interaction_bar.visible=is_instance_valid(nearby_npc) and not active_conversation
+	interaction_bar.visible=(is_instance_valid(nearby_npc) or near_house_id != "") and not active_conversation
+	if is_instance_valid(house_button):
+		house_button.visible = near_house_id != ""
 	if is_instance_valid(shop_button):
 		var nearby_role := str(nearby_npc.get_meta("special_role", "")) if is_instance_valid(nearby_npc) else ""
 		shop_button.visible = nearby_role == "blacksmith" or nearby_role == "farmer"
@@ -393,6 +413,10 @@ func _update_nearby()->void:
 func _set_girlfriend_icon(show:bool)->void:
 	if is_instance_valid(girlfriend_icon):girlfriend_icon.visible=show
 func _interact(action:String)->void:
+	if action == "enter_house":
+		if near_house_id != "":
+			_enter_house(near_house_id)
+		return
 	if not is_instance_valid(nearby_npc):
 		return
 	if action == "shop":
@@ -783,3 +807,79 @@ func start_guard_interrogation() -> void:
 			GameState.respond_to_guard(answer_index)
 			_end_conversation()
 		)
+
+
+func _enter_house(house_id: String) -> void:
+	if GameState.is_inside_house or not is_instance_valid(world_view) or not is_instance_valid(world_view.player):
+		return
+	outside_house_position = world_view.player.global_position
+	GameState.is_inside_house = true
+	world_view.player.visible = false
+	interior_overlay = Control.new()
+	interior_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	interior_overlay.z_index = 90
+	add_child(interior_overlay)
+	var shade := ColorRect.new()
+	shade.color = Color("#111914")
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	interior_overlay.add_child(shade)
+	var room := PanelContainer.new()
+	room.anchor_left = 0.5
+	room.anchor_right = 0.5
+	room.anchor_top = 0.5
+	room.anchor_bottom = 0.5
+	room.offset_left = -360
+	room.offset_right = 360
+	room.offset_top = -230
+	room.offset_bottom = 230
+	room.add_theme_stylebox_override("panel", _panel_style(Color("#b58c61"), Color("#e6c18a"), 4, 8))
+	interior_overlay.add_child(room)
+	var layout := VBoxContainer.new()
+	room.add_child(layout)
+	var title := Label.new()
+	title.text = "INTERIOR • " + house_id.to_upper()
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 22)
+	layout.add_child(title)
+	var room_art := Control.new()
+	room_art.custom_minimum_size = Vector2(680, 330)
+	layout.add_child(room_art)
+	var floor := ColorRect.new()
+	floor.color = Color("#98734f")
+	floor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	room_art.add_child(floor)
+	var back_wall := ColorRect.new()
+	back_wall.color = Color("#d8b98a")
+	back_wall.position = Vector2(0, 0)
+	back_wall.size = Vector2(680, 55)
+	room_art.add_child(back_wall)
+	var bed := ColorRect.new()
+	bed.color = Color("#6c4050")
+	bed.position = Vector2(65, 115)
+	bed.size = Vector2(150, 90)
+	room_art.add_child(bed)
+	var table := ColorRect.new()
+	table.color = Color("#68452e")
+	table.position = Vector2(390, 145)
+	table.size = Vector2(125, 75)
+	room_art.add_child(table)
+	var fireplace := ColorRect.new()
+	fireplace.color = Color("#45413c")
+	fireplace.position = Vector2(560, 65)
+	fireplace.size = Vector2(75, 105)
+	room_art.add_child(fireplace)
+	var exit_button := Button.new()
+	exit_button.text = "Sair pela porta"
+	_style_button(exit_button)
+	exit_button.pressed.connect(_leave_house)
+	layout.add_child(exit_button)
+
+func _leave_house() -> void:
+	GameState.is_inside_house = false
+	if is_instance_valid(world_view) and is_instance_valid(world_view.player):
+		world_view.player.global_position = outside_house_position + Vector2(0, 38)
+		world_view.player.visible = true
+	if is_instance_valid(interior_overlay):
+		interior_overlay.queue_free()
+	interior_overlay = null
+	_update_nearby()
