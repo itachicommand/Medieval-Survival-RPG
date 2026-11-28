@@ -26,6 +26,7 @@ var apples := 0
 var total_houses := 120
 var last_witch_rumor_day := -1000
 var court_trials_survived := 0
+var achievements: Dictionary = {}
 
 func _ready() -> void:
 	randomize()
@@ -177,7 +178,7 @@ func _changed() -> void:
 	save_game()
 
 func save_game() -> void:
-	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day,"court_trials_survived":court_trials_survived}
+	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day,"court_trials_survived":court_trials_survived,"achievements":achievements}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(data, "\t"))
 
@@ -202,4 +203,6 @@ func load_game() -> void:
 	hit_counts = parsed.get("hit_counts", {})
 	last_witch_rumor_day = int(parsed.get("last_witch_rumor_day", -1000))
 	court_trials_survived = int(parsed.get("court_trials_survived", 0))
+	achievements = parsed.get("achievements", {})
+	civil_status = str(parsed.get("civil_status", civil_status))
 	state_changed.emit()
