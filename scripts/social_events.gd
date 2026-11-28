@@ -17,6 +17,10 @@ func _ready() -> void:
 
 func _on_day_changed(new_day: int) -> void:
 	girlfriend_day_off = GameState.girlfriend_id != "" and randf() < 0.18
+	if not GameState.ring_owned and randf() < 0.03:
+		GameState.ring_owned = true
+		GameState.notification_requested.emit("Você encontrou uma rara aliança medieval!")
+		GameState.save_game()
 	if loan_due_day == new_day:
 		GameState.notification_requested.emit("O caloteiro: Ah, hoje tá difícil... deixa pra próxima vida.")
 	if GameState.girlfriend_id != "" and new_day - girlfriend_last_seen_day >= 3:
@@ -63,10 +67,14 @@ func collect_loan() -> void:
 		loan_amount = 0
 
 func wear_ring() -> void:
+	if not GameState.ring_owned:
+		GameState.notification_requested.emit("Você ainda não encontrou uma aliança medieval rara.")
+		return
 	if GameState.girlfriend_id == "":
 		GameState.notification_requested.emit("Você precisa estar namorando para usar a aliança.")
 		return
 	married = true
+	GameState.ring_owned = false
 	GameState.civil_status = "Casado"
 	GameState.notification_requested.emit("A aliança medieval brilhou. Hyato e %s agora são casados!" % GameState.girlfriend_name)
 	GameState._changed()
