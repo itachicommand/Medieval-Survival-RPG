@@ -29,6 +29,10 @@ var conversation_system
 var conversation_text: Label
 var conversation_choices: VBoxContainer
 var active_conversation := false
+var night_overlay: CanvasModulate
+var sleep_overlay: ColorRect
+var sleep_button: Button
+var near_home := false
 func _ready()->void:
 	history_entries = GameState.history_entries.duplicate()
 	_setup_input()
@@ -37,6 +41,10 @@ func _ready()->void:
 	world_view.set_script(WORLD_SCRIPT)
 	add_child(world_view)
 	move_child(world_view, 1)
+	night_overlay = CanvasModulate.new()
+	night_overlay.color = Color.WHITE
+	world_view.add_child(night_overlay)
+	world_view.move_child(night_overlay, 0)
 	trade_system=TRADE_SCRIPT.new()
 	add_child(trade_system)
 	trade_system.trade_message.connect(_show_message)
@@ -66,6 +74,9 @@ func _setup_input()->void:
 func _process(delta:float)->void:
 	if GameState.is_in_jail:return
 	elapsed+=delta
+	_update_daylight(delta)
+	if GameState.is_sleeping:
+		return
 	if elapsed>=8.0:
 		elapsed=0.0
 		GameState.advance_hour()
@@ -148,6 +159,20 @@ func _build_ui()->void:
 	_button(interaction_bar,"Conversar",func():_interact("talk"))
 	_button(interaction_bar,"Beijar",func():_interact("kiss"))
 	interaction_bar.visible=false
+	sleep_button = Button.new()
+	sleep_button.text = "Entrar e dormir"
+	sleep_button.anchor_left = 0.5
+	sleep_button.anchor_right = 0.5
+	sleep_button.anchor_top = 1.0
+	sleep_button.anchor_bottom = 1.0
+	sleep_button.offset_left = -105
+	sleep_button.offset_right = 105
+	sleep_button.offset_top = -125
+	sleep_button.offset_bottom = -72
+	_style_button(sleep_button)
+	sleep_button.pressed.connect(_start_sleep)
+	sleep_button.visible = false
+	add_child(sleep_button)
 
 func _panel_style(fill:Color,border:Color,border_width:int=2,radius:int=12)->StyleBoxFlat:
 	var style:=StyleBoxFlat.new()
@@ -225,7 +250,7 @@ func _toggle_menu()->void:
 	var tabs:=HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",5)
 	outer.add_child(tabs)
-	for tab in ["Status","Histórico","Inventário","Ações"]:
+	for tab in ["Status","Mapa","Histórico","Inventário","Ações"]:
 		_button(tabs,tab,func():_show_menu_tab(tab))
 	var menu_scroll:=ScrollContainer.new()
 	menu_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -243,6 +268,8 @@ func _show_menu_tab(tab:String)->void:
 	for child in menu_content.get_children():
 		child.queue_free()
 	match tab:
+		"Mapa":
+			_build_map(menu_content)
 		"Status":
 			_add_menu_line("HYATO CORVÜ  •  18 anos")
 			_add_menu_line("Vida: %d / 100" % GameState.health)
@@ -303,10 +330,14 @@ func _on_joystick_direction(direction:Vector2)->void:
 
 func _update_nearby()->void:
 	nearby_npc=null
+	near_home = false
 	if not is_instance_valid(world_view) or not is_instance_valid(world_view.get("player")):
 		interaction_bar.visible=false
 		return
 	var best:=115.0
+	near_home = world_view.player.global_position.distance_to(Vector2(1440,1160)) < 105.0
+	if is_instance_valid(sleep_button):
+		sleep_button.visible = near_home and GameState.hour >= 20 and not GameState.is_sleeping
 	var near_woman := false
 	for actor in world_view.get("npc_nodes"):
 		if not is_instance_valid(actor):continue
@@ -403,6 +434,127 @@ func _end_conversation()->void:
 	if is_instance_valid(conversation_panel):conversation_panel.queue_free()
 	conversation_panel=null
 	active_conversation=false
+	_update_nearby()
+
+
+func _build_map(parent: VBoxContainer) -> void:
+	_add_menu_line("MAPA DO REINO • visão geral")
+	_add_menu_line("Azul: Hyato  |  Rosa: sua Girlfriend  |  Dourado: sua casa")
+	var map_frame := PanelContainer.new()
+	map_frame.custom_minimum_size = Vector2(470, 330)
+	map_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_frame.add_theme_stylebox_override("panel", _panel_style(Color("#263d32"), Color("#c49a55"), 2, 8))
+	parent.add_child(map_frame)
+	var map := Control.new()
+	map.custom_minimum_size = Vector2(450, 310)
+	map_frame.add_child(map)
+	var terrain := ColorRect.new()
+	terrain.color = Color("#718b55")
+	terrain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map.add_child(terrain)
+	var water := ColorRect.new()
+	water.color = Color("#527f91")
+	water.position = Vector2(0, 220)
+	water.size = Vector2(450, 22)
+	map.add_child(water)
+	var map_size := Vector2(450, 310)
+	for i in range(200):
+		var col := i % 16
+		var row := int(i / 16)
+		_add_map_dot(map, Vector2(40 + col * 90, 70 + row * 90), map_size, Color("#d9c39b"), Vector2(4,4))
+	_add_map_dot(map, Vector2(1440,1160), map_size, Color("#f2c45c"), Vector2(10,10))
+	_add_map_dot(map, Vector2(400,300), map_size, Color("#d7e3a2"), Vector2(9,9))
+	_add_map_dot(map, Vector2(800,500), map_size, Color("#e6e0c7"), Vector2(9,9))
+	_add_map_dot(map, Vector2(1050,700), map_size, Color("#a77a54"), Vector2(9,9))
+	_add_map_dot(map, Vector2(1300,300), map_size, Color("#b8a5d8"), Vector2(10,10))
+	if is_instance_valid(world_view) and is_instance_valid(world_view.get("player")):
+		_add_map_dot(map, world_view.player.global_position, map_size, Color("#5ecbff"), Vector2(11,11))
+	if GameState.girlfriend_id != "":
+		var girlfriend_position := _find_girlfriend_position()
+		if girlfriend_position != Vector2(-1,-1):
+			_add_map_dot(map, girlfriend_position, map_size, Color("#ff75aa"), Vector2(10,10))
+	var legend := Label.new()
+	legend.text = "✦ Mercado   ✦ Praça   ✦ Taverna   ✦ Castelo   ✦ Casa de Hyato"
+	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(legend)
+	if GameState.girlfriend_id != "":
+		_add_menu_line("♥ Girlfriend: " + GameState.girlfriend_name)
+	else:
+		_add_menu_line("♥ Você ainda não tem uma Girlfriend.")
+
+func _add_map_dot(map: Control, world_position: Vector2, map_size: Vector2, color: Color, dot_size: Vector2) -> void:
+	var dot := ColorRect.new()
+	dot.color = color
+	dot.size = dot_size
+	var x := clampf(world_position.x / (24.0 * 64.0), 0.0, 1.0)
+	var y := clampf(world_position.y / (20.0 * 64.0), 0.0, 1.0)
+	dot.position = Vector2(x * map_size.x, y * map_size.y) - dot_size / 2.0
+	map.add_child(dot)
+
+func _find_girlfriend_position() -> Vector2:
+	if not is_instance_valid(world_view):
+		return Vector2(-1,-1)
+	for actor in world_view.get("npc_nodes"):
+		if is_instance_valid(actor) and str(actor.get("npc_id")) == GameState.girlfriend_id:
+			return actor.global_position
+	return Vector2(-1,-1)
+
+func _update_daylight(delta: float) -> void:
+	if not is_instance_valid(night_overlay):
+		return
+	var target := Color.WHITE
+	if GameState.hour >= 20 or GameState.hour < 5:
+		target = Color("#39445f")
+	elif GameState.hour >= 18:
+		target = Color("#b9a0a0")
+	elif GameState.hour < 7:
+		target = Color("#c5b9a0")
+	night_overlay.color = night_overlay.color.lerp(target, clampf(delta * 1.8, 0.0, 1.0))
+
+func _start_sleep() -> void:
+	if GameState.hour < 20:
+		_show_message("Você só pode dormir em casa a partir das 20:00.")
+		return
+	if GameState.is_sleeping or not near_home:
+		return
+	GameState.is_sleeping = true
+	GameState.save_game()
+	if is_instance_valid(world_view) and is_instance_valid(world_view.get("player")):
+		world_view.player.visible = false
+	if is_instance_valid(sleep_button):
+		sleep_button.visible = false
+	sleep_overlay = ColorRect.new()
+	sleep_overlay.color = Color(0.015, 0.02, 0.035, 0.0)
+	sleep_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sleep_overlay.z_index = 100
+	add_child(sleep_overlay)
+	var fade := create_tween()
+	fade.tween_property(sleep_overlay, "color:a", 1.0, 1.0)
+	await fade.finished
+	var zzz := Label.new()
+	zzz.text = "Zzz..."
+	zzz.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	zzz.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	zzz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	zzz.add_theme_font_size_override("font_size", 48)
+	zzz.add_theme_color_override("font_color", Color("#e9e4d7"))
+	sleep_overlay.add_child(zzz)
+	var pulse := create_tween().set_loops(3)
+	pulse.tween_property(zzz, "scale", Vector2(1.18,1.18), 0.45)
+	pulse.tween_property(zzz, "scale", Vector2.ONE, 0.45)
+	await get_tree().create_timer(3.0).timeout
+	GameState.sleep_until_morning()
+	if is_instance_valid(world_view) and is_instance_valid(world_view.get("player")):
+		world_view.player.global_position = Vector2(1440, 1240)
+		world_view.player.visible = true
+	GameState.is_sleeping = false
+	GameState.save_game()
+	var wake := create_tween()
+	wake.tween_property(sleep_overlay, "color:a", 0.0, 1.0)
+	await wake.finished
+	if is_instance_valid(sleep_overlay):
+		sleep_overlay.queue_free()
+	sleep_overlay = null
 	_update_nearby()
 
 func _refresh()->void:
