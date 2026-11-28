@@ -26,7 +26,7 @@ RPG medieval 2D top-down para Android, em orientação horizontal (landscape), d
 - Compra e venda de maçãs com reações dos compradores.
 - Boato raro de bruxaria com chance diária de 2%, intervalo mínimo de 18 dias e lista de 199 mulheres.
 - Fofoqueiro, empréstimos, aliança, ciúmes, folgas da namorada, conquistas e dano.
-- Conversas com quatro categorias de resposta e banco de falas previamente escritas, sem geração por IA.
+- Conversas com quatro categorias de resposta e banco de falas previamente escritas, sem geração por IA.\n- Mapa acessível pelo menu de três pontos, com casas, pontos de interesse, posição de Hyato e marcador da Girlfriend atual.\n- Ciclo visual de dia/noite: o cenário escurece a partir das 18h e fica noturno às 20h.\n- Casa de Hyato: entrada para dormir disponível a partir das 20h; Hyato fica sem controle durante a sequência, a tela escurece e o texto animado “Zzz...” aparece até amanhecer.
 
 ## Salvamento e carregamento
 - Arquivo principal: `user://medieval_survival_save.json` (armazenamento local privado do aplicativo).
