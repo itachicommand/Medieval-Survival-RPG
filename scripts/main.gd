@@ -273,6 +273,8 @@ func _show_menu_tab(tab:String)->void:
 		"Status":
 			_add_menu_line("HYATO CORVÜ  •  18 anos")
 			_add_menu_line("Vida: %d / 100" % GameState.health)
+			_add_menu_line("Fome: %d / 100" % GameState.hunger)
+			_add_menu_line("Sede: %d / 100" % GameState.thirst)
 			_add_menu_line("Moedas: %d" % GameState.coins)
 			_add_menu_line("Estado civil: %s" % GameState.civil_status)
 			_add_menu_line("Namorada: %s" % (GameState.girlfriend_name if GameState.girlfriend_id!="" else "Nenhuma"))
@@ -288,11 +290,17 @@ func _show_menu_tab(tab:String)->void:
 		"Inventário":
 			_add_menu_line("MOCHILA DE HYATO")
 			_add_menu_line("🍎 Maçãs: %d" % GameState.apples)
+			_add_menu_line("Fome: %d / 100" % GameState.hunger)
+			_add_menu_line("Sede: %d / 100" % GameState.thirst)
+			_button(menu_content,"Comer uma maçã",func(): GameState.eat_apple(); _show_menu_tab("Inventário"))
+			_button(menu_content,"Beber água",func(): GameState.drink_water(); _show_menu_tab("Inventário"))
 			_add_menu_line("💰 Moedas: %d" % GameState.coins)
 			_add_menu_line("💍 Aliança: %s" % ("Sim" if GameState.ring_owned else "Não"))
 		"Ações":
 			_add_menu_line("AÇÕES DO JOGO")
 			_button(menu_content,"Comprar maçã • 5 moedas",GameState.buy_apple)
+			_button(menu_content,"Comer uma maçã",GameState.eat_apple)
+			_button(menu_content,"Beber água",GameState.drink_water)
 			_button(menu_content,"Vender maçã • 5 moedas",func():trade_system.offer_apple(5))
 			_button(menu_content,"Vender maçã • 10 moedas",func():trade_system.offer_apple(10))
 			_button(menu_content,"Vender maçã • 40 moedas",func():trade_system.offer_apple(40))
