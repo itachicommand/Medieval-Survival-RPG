@@ -9,6 +9,7 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_villagers()
 	_spawn_princess_once()
+	_spawn_hazards()
 func _build_world() -> void:
 	var ground := ColorRect.new()
 	ground.color=Color("#718b55")
@@ -39,6 +40,11 @@ func _spawn_player() -> void:
 	body.position=Vector2(-12,-18)
 	body.size=Vector2(24,36)
 	player.add_child(body)
+	var player_shape := CollisionShape2D.new()
+	var player_circle := CircleShape2D.new()
+	player_circle.radius = 12
+	player_shape.shape = player_circle
+	player.add_child(player_shape)
 	player.set_script(load("res://scripts/player_controller.gd"))
 	add_child(player)
 	var camera:=Camera2D.new()
@@ -72,3 +78,24 @@ func get_npc_count_by_skin(target_skin:String)->int:
 	for actor in npc_nodes:
 		if is_instance_valid(actor) and actor.skin_id==target_skin: total+=1
 	return total
+
+func _spawn_hazards() -> void:
+	var points := [Vector2(520,360), Vector2(1050,760), Vector2(1720,520), Vector2(1280,1080)]
+	for i in range(points.size()):
+		var hazard := Area2D.new()
+		hazard.name = "WorldHazard_%02d" % (i + 1)
+		hazard.set_script(load("res://scripts/world_hazard.gd"))
+		hazard.position = points[i]
+		hazard.collision_layer = 0
+		hazard.collision_mask = 1
+		var pit := ColorRect.new()
+		pit.color = Color("#403a32")
+		pit.position = Vector2(-22,-14)
+		pit.size = Vector2(44,28)
+		hazard.add_child(pit)
+		var shape := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = 22
+		shape.shape = circle
+		hazard.add_child(shape)
+		add_child(hazard)
