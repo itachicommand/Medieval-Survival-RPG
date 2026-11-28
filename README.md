@@ -37,3 +37,8 @@ Esta é uma base jogável/protótipo de sistemas. O cenário, casas e personagen
 - Acusações de bruxaria geram uma reação desesperada; acusar de roubo encerra a conversa com uma reação hostil.
 - O sistema suporta até 2.000 trocas por conversa. As falas atuais são ramificações pré-escritas e selecionadas por categoria/humor, não geração por IA em tempo real.
 - O controle direcional foi substituído por um analógico virtual desenhado com 50% de opacidade.
+
+
+## Banco de diálogos roteirizados
+
+O jogo possui **2.000 falas fixas**, armazenadas em `data/dialogue_bank.json`: 500 neutras, 500 positivas, 500 negativas e 500 respostas a acusações. O sistema escolhe as falas diretamente desse banco; **não usa inteligência artificial, API ou geração automática durante o jogo**. As acusações específicas de bruxaria e roubo têm respostas próprias. Cada conversa aceita até 2.000 interações.
