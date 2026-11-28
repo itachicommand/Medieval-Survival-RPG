@@ -1,15 +1,16 @@
 # Elenco especial e eventos noturnos
 
 ## Elenco aprovado
-O catálogo `data/expanded_npc_roster.json` contém somente seis NPCs especiais:
+O catálogo `data/expanded_npc_roster.json` reúne os seis NPCs especiais novos e também a Princesa Abbe, que já existia no projeto:
 - **Marta**, a mendiga: praça, durante o dia e começo da noite.
 - **Lina**, a camponesa: campos, das 06h às 18h.
 - **Helga**, a ferreira: forja, das 08h às 18h. Vende uma faca por **77 moedas**.
 - **Morwen**, a bruxa: encontro especial às 04h.
 - **Edric**, o guarda: patrulha os portões e a praça à noite.
 - **Lady Isolde**, a nobre: circula pelo castelo das 10h às 20h.
+- **Princesa Abbe**: personagem única já existente, agora incluída explicitamente no catálogo; seus horários, local e comportamentos continuam definidos pelo sistema original.
 
-Não adicionar mercador, cavaleira, lenhador, agricultor, escrivã, tratador de cavalos, curandeira, bêbado, vampira ou vendedor ambulante como novos NPCs especiais. Os moradores comuns já existentes e a Princesa Abbe permanecem inalterados.
+Não adicionar mercador, cavaleira, lenhador, agricultor, escrivã, tratador de cavalos, curandeira, bêbado, vampira ou vendedor ambulante como novos NPCs especiais. Os moradores comuns já existentes permanecem inalterados. A Princesa Abbe também faz parte do elenco e mantém sua implementação original.
 
 ## Loja da ferreira
 - Helga vende a faca por preço fixo de **77 moedas**.
