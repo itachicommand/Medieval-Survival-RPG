@@ -28,6 +28,17 @@ func _build_world() -> void:
 		house.position=Vector2(40+col*90,70+row*90)
 		house.size=Vector2(54,42)
 		add_child(house)
+		var door := Area2D.new()
+		door.name = "HouseDoor_%03d" % (i + 1)
+		door.add_to_group("house_door")
+		door.set_meta("house_id", "house_%03d" % (i + 1))
+		door.position = house.position + Vector2(27, 54)
+		var door_shape := CollisionShape2D.new()
+		var door_circle := CircleShape2D.new()
+		door_circle.radius = 28
+		door_shape.shape = door_circle
+		door.add_child(door_shape)
+		add_child(door)
 		var obstacle := StaticBody2D.new()
 		obstacle.name = "HouseCollision_%03d" % (i + 1)
 		obstacle.position = house.position + house.size / 2.0
