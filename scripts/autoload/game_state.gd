@@ -1,21 +1,17 @@
 extends Node
-
 signal state_changed
 signal notification_requested(message: String)
 signal day_changed(day: int)
 signal jail_sequence_started
 signal relationship_changed
-
+signal betrayal_started(npc_name: String)
 const SAVE_PATH := "user://medieval_survival_save.json"
-const STARTING_COINS := 50
 const MAX_HEALTH := 100
-const GIRLFRIEND_COOLDOWN_DAYS := 4
-const JAIL_DAYS := 210 # Aproximadamente sete meses no calendário do jogo.
-
+const JAIL_SENTENCE_DAYS := 210
 var player_name := "Hyato Corvü"
 var player_age := 18
-var coins := STARTING_COINS
-var health := MAX_HEALTH
+var coins := 50
+var health := 100
 var civil_status := "Solteiro"
 var girlfriend_id := ""
 var girlfriend_name := ""
@@ -23,37 +19,34 @@ var day := 1
 var hour := 6
 var is_in_jail := false
 var jail_days_remaining := 0
-var girlfriend_breakup_chance := 0.20
 var next_romance_day := 1
 var girlfriend_blocked_until_day := 1
-var last_hit_warning := {}
+var hit_counts: Dictionary = {}
 var apples := 0
-var game_minutes_per_second := 1.0
+var total_houses := 120
+var last_witch_rumor_day := -1000
 
 func _ready() -> void:
+	randomize()
 	load_game()
 
 func advance_hour() -> void:
+	if is_in_jail: return
 	hour += 1
 	if hour >= 24:
 		hour = 0
 		day += 1
 		day_changed.emit(day)
-		_process_new_day()
+		state_changed.emit()
+	save_game()
 	state_changed.emit()
 
 func sleep_until_morning() -> void:
+	if is_in_jail: return
 	hour = 6
 	day += 1
 	day_changed.emit(day)
-	_process_new_day()
 	state_changed.emit()
-
-func _process_new_day() -> void:
-	if is_in_jail:
-		jail_days_remaining -= 1
-		if jail_days_remaining <= 0:
-			_release_from_jail()
 	save_game()
 
 func buy_apple() -> bool:
@@ -63,147 +56,140 @@ func buy_apple() -> bool:
 	coins -= 5
 	apples += 1
 	notification_requested.emit("Você comprou uma maçã por 5 moedas.")
-	state_changed.emit()
-	save_game()
+	_changed()
 	return true
 
 func sell_apple(price: int) -> bool:
 	if apples <= 0:
 		notification_requested.emit("Você não tem maçãs para vender.")
 		return false
-	if not [5, 10, 40, 99].has(price):
-		return false
+	if not [5, 10, 40, 99].has(price): return false
 	apples -= 1
 	coins += price
 	notification_requested.emit("Maçã vendida por %d moedas." % price)
-	state_changed.emit()
-	save_game()
+	_changed()
 	return true
 
 func hit_npc(npc_id: String) -> void:
-	if not last_hit_warning.get(npc_id, false):
-		last_hit_warning[npc_id] = true
+	var hits := int(hit_counts.get(npc_id, 0)) + 1
+	hit_counts[npc_id] = hits
+	if hits == 1:
 		notification_requested.emit("Cuidado! Não agrida os moradores.")
-	else:
-		last_hit_warning[npc_id] = false
-		notification_requested.emit("O morador gritou por ajuda! Os guardas estão chegando.")
+	elif hits == 2:
+		notification_requested.emit("O morador gritou: Guardas! Socorro!")
 		start_trial()
+	else:
+		notification_requested.emit("Os guardas já conhecem esse conflito.")
 
 func start_trial() -> void:
-	# A audiência decide aleatoriamente. 70% de absolvição.
+	if is_in_jail: return
+	notification_requested.emit("O tribunal está reunido para julgar Hyato...")
 	if randf() < 0.70:
-		notification_requested.emit("O tribunal decidiu lhe dar uma chance. Você foi solto.")
+		notification_requested.emit("TRIBUNAL: você recebeu uma chance e foi absolvido!")
 	else:
 		_enter_jail()
 
 func _enter_jail() -> void:
 	is_in_jail = true
-	jail_days_remaining = JAIL_DAYS
-	notification_requested.emit("Você foi condenado. 7 meses depois...")
-	if girlfriend_id != "" and randf() < girlfriend_breakup_chance:
+	jail_days_remaining = JAIL_SENTENCE_DAYS
+	notification_requested.emit("Você foi condenado. As portas da prisão se fecham...")
+	if girlfriend_id != "" and randf() < 0.20:
 		girlfriend_id = ""
 		girlfriend_name = ""
 		civil_status = "Solteiro"
 		relationship_changed.emit()
-		notification_requested.emit("Sua namorada terminou o relacionamento.")
+		notification_requested.emit("Sua Girlfriend terminou o relacionamento após sua prisão.")
+	elif girlfriend_id != "":
+		girlfriend_blocked_until_day = day + 217
 	jail_sequence_started.emit()
 	save_game()
+	state_changed.emit()
 
-func _release_from_jail() -> void:
+func complete_jail_sentence() -> void:
+	if not is_in_jail: return
 	is_in_jail = false
+	jail_days_remaining = 0
+	day += 210
+	hour = 6
+	health = MAX_HEALTH
 	if girlfriend_id != "":
 		girlfriend_blocked_until_day = day + 7
-	jail_days_remaining = 0
-	health = MAX_HEALTH
-	notification_requested.emit("7 meses depois... Você voltou para casa.")
+	notification_requested.emit("7 meses depois... Hyato voltou para casa. Você está livre.")
 	state_changed.emit()
+	day_changed.emit(day)
 	save_game()
 
-func can_visit_girlfriend() -> bool:
-	return girlfriend_id != "" and day >= next_romance_day and not is_in_jail
-
 func visit_girlfriend() -> String:
-	if girlfriend_id == "":
-		return "Você não está namorando ninguém."
-	if is_in_jail:
-		return "Você não pode visitá-la agora."
-	if day < girlfriend_blocked_until_day:
-		return "Sua namorada está brava e triste com você, saia."
+	if girlfriend_id == "": return "Você não está namorando ninguém."
+	if is_in_jail: return "Você não pode visitá-la agora."
+	if day < girlfriend_blocked_until_day: return "Sua namorada está brava e triste com você, saia."
 	if health < 69:
 		health = MAX_HEALTH
 		state_changed.emit()
-		return "Sua namorada cuidou de você, você está com a vida completa."
+		save_game()
+		return "Vou cuidar de você, meu bem. Sua namorada cuidou de você, você está com a vida completa."
 	return "Ela recebeu você com carinho."
 
 func start_relationship(npc_id: String, npc_name: String) -> bool:
+	if is_in_jail:
+		notification_requested.emit("Você não pode namorar enquanto está preso.")
+		return false
 	if day < next_romance_day:
-		notification_requested.emit("Você precisa esperar mais %d dias." % (next_romance_day - day))
+		notification_requested.emit("Espere mais %d dias para namorar novamente." % (next_romance_day - day))
 		return false
 	if girlfriend_id != "":
 		notification_requested.emit("Você já está em um relacionamento.")
 		return false
 	girlfriend_id = npc_id
 	girlfriend_name = npc_name
+	civil_status = "Namorando"
 	relationship_changed.emit()
-	state_changed.emit()
-	save_game()
+	notification_requested.emit("%s agora é sua Girlfriend!" % npc_name)
+	_changed()
 	return true
 
-func betray_girlfriend(new_npc_name: String) -> void:
+func betray_girlfriend(new_npc_id: String, new_npc_name: String) -> void:
 	if girlfriend_id == "":
-		notification_requested.emit("Você precisa estar namorando para isso.")
+		start_relationship(new_npc_id, new_npc_name)
 		return
+	if girlfriend_id == new_npc_id: return
+	var former_name := girlfriend_name
 	girlfriend_id = ""
 	girlfriend_name = ""
 	civil_status = "Solteiro"
-	next_romance_day = day + GIRLFRIEND_COOLDOWN_DAYS
+	next_romance_day = day + 4
 	relationship_changed.emit()
-	notification_requested.emit("Sua namorada descobriu! Ela terminou com você. %s chamou você de tarado." % new_npc_name)
+	betrayal_started.emit(former_name)
+	notification_requested.emit("%s chamou você de tarado! %s descobriu e terminou. Espere 4 dias." % [new_npc_name, former_name])
+	_changed()
+
+func _changed() -> void:
 	state_changed.emit()
 	save_game()
 
 func save_game() -> void:
-	var data := {
-		"player_name": player_name,
-		"player_age": player_age,
-		"coins": coins,
-		"health": health,
-		"civil_status": civil_status,
-		"girlfriend_id": girlfriend_id,
-		"girlfriend_name": girlfriend_name,
-		"day": day,
-		"hour": hour,
-		"is_in_jail": is_in_jail,
-		"jail_days_remaining": jail_days_remaining,
-		"next_romance_day": next_romance_day,
-		"girlfriend_blocked_until_day": girlfriend_blocked_until_day,
-		"apples": apples
-	}
+	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify(data, "\t"))
+	if file: file.store_string(JSON.stringify(data, "\t"))
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
+	if not FileAccess.file_exists(SAVE_PATH): return
 	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
-		return
+	if file == null: return
 	var parsed = JSON.parse_string(file.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return
-	player_name = str(parsed.get("player_name", player_name))
-	player_age = int(parsed.get("player_age", player_age))
+	if typeof(parsed) != TYPE_DICTIONARY: return
 	coins = int(parsed.get("coins", coins))
-	health = int(parsed.get("health", health))
-	civil_status = str(parsed.get("civil_status", civil_status))
-	girlfriend_id = str(parsed.get("girlfriend_id", girlfriend_id))
-	girlfriend_name = str(parsed.get("girlfriend_name", girlfriend_name))
-	day = int(parsed.get("day", day))
-	hour = int(parsed.get("hour", hour))
-	is_in_jail = bool(parsed.get("is_in_jail", is_in_jail))
-	jail_days_remaining = int(parsed.get("jail_days_remaining", jail_days_remaining))
-	next_romance_day = int(parsed.get("next_romance_day", next_romance_day))
-	girlfriend_blocked_until_day = int(parsed.get("girlfriend_blocked_until_day", girlfriend_blocked_until_day))
-	apples = int(parsed.get("apples", apples))
+	health = clampi(int(parsed.get("health", health)), 0, MAX_HEALTH)
+	girlfriend_id = str(parsed.get("girlfriend_id", ""))
+	girlfriend_name = str(parsed.get("girlfriend_name", ""))
+	civil_status = "Namorando" if girlfriend_id != "" else "Solteiro"
+	day = maxi(1, int(parsed.get("day", day)))
+	hour = clampi(int(parsed.get("hour", hour)), 0, 23)
+	is_in_jail = bool(parsed.get("is_in_jail", false))
+	jail_days_remaining = int(parsed.get("jail_days_remaining", 0))
+	next_romance_day = int(parsed.get("next_romance_day", 1))
+	girlfriend_blocked_until_day = int(parsed.get("girlfriend_blocked_until_day", 1))
+	apples = int(parsed.get("apples", 0))
+	hit_counts = parsed.get("hit_counts", {})
+	last_witch_rumor_day = int(parsed.get("last_witch_rumor_day", -1000))
 	state_changed.emit()
