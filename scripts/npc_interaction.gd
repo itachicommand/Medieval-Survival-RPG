@@ -14,7 +14,11 @@ func configure(id: String, display_name: String, appearance_id: String, female: 
 	is_female=female
 func talk() -> void:
 	var social = get_tree().get_first_node_in_group("social_system")
-	if social: social.recognize_ex_convict()
+	if social:
+		social.recognize_ex_convict()
+		if GameState.loan_due_day < 0 and randf() < 0.12:
+			social.request_loan(npc_id, 10 if randf() < 0.5 else 20)
+			return
 	dialogue_requested.emit("%s: Olá! Como vai?" % npc_name)
 func kiss() -> void:
 	if not is_female:
