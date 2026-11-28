@@ -29,6 +29,10 @@ var court_trials_survived := 0
 var achievements: Dictionary = {}
 var has_been_jailed := false
 var ring_owned := false
+var loan_npc_id := ""
+var loan_amount := 0
+var loan_due_day := -1
+var girlfriend_last_seen_day := 1
 
 func _ready() -> void:
 	randomize()
@@ -93,11 +97,11 @@ func start_trial() -> void:
 		notification_requested.emit("TESTEMUNHA: Eu vi tudo às 3 da tarde! (A testemunha claramente não sabe que já era noite.)")
 	else:
 		notification_requested.emit("TESTEMUNHA: Ele estava de armadura dourada! (Hyato está com sua roupa normal.)")
+	var social = get_tree().get_first_node_in_group("social_system")
+	if social: social.record_action("court")
 	if randf() < 0.70:
 		court_trials_survived += 1
 		notification_requested.emit("TRIBUNAL: você recebeu uma chance e foi absolvido!")
-		var social = get_tree().get_first_node_in_group("social_system")
-		if social: social.record_action("court")
 	else:
 		_enter_jail()
 
@@ -181,7 +185,7 @@ func _changed() -> void:
 	save_game()
 
 func save_game() -> void:
-	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day,"court_trials_survived":court_trials_survived,"achievements":achievements,"has_been_jailed":has_been_jailed,"ring_owned":ring_owned}
+	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day,"court_trials_survived":court_trials_survived,"achievements":achievements,"has_been_jailed":has_been_jailed,"ring_owned":ring_owned,"loan_npc_id":loan_npc_id,"loan_amount":loan_amount,"loan_due_day":loan_due_day,"girlfriend_last_seen_day":girlfriend_last_seen_day}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(data, "\t"))
 
@@ -209,5 +213,9 @@ func load_game() -> void:
 	achievements = parsed.get("achievements", {})
 	has_been_jailed = bool(parsed.get("has_been_jailed", false))
 	ring_owned = bool(parsed.get("ring_owned", false))
+	loan_npc_id = str(parsed.get("loan_npc_id", ""))
+	loan_amount = int(parsed.get("loan_amount", 0))
+	loan_due_day = int(parsed.get("loan_due_day", -1))
+	girlfriend_last_seen_day = int(parsed.get("girlfriend_last_seen_day", day))
 	civil_status = str(parsed.get("civil_status", civil_status))
 	state_changed.emit()
