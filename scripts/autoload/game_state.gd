@@ -25,7 +25,7 @@ var next_romance_day := 1
 var girlfriend_blocked_until_day := 1
 var hit_counts: Dictionary = {}
 var apples := 0
-var total_houses := 120
+var total_houses := 200
 var last_witch_rumor_day := -1000
 var court_trials_survived := 0
 var achievements: Dictionary = {}
@@ -208,7 +208,7 @@ func reset_new_game() -> void:
 	girlfriend_blocked_until_day = 1
 	hit_counts.clear()
 	apples = 0
-	total_houses = 120
+	total_houses = 200
 	last_witch_rumor_day = -1000
 	court_trials_survived = 0
 	achievements.clear()
