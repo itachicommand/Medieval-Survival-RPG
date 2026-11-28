@@ -285,8 +285,9 @@ func _add_menu_line(value:String)->void:
 
 func _on_notification(message:String)->void:
 	history_entries.push_front(message)
-	if history_entries.size()>30:
-		history_entries.resize(30)
+	if history_entries.size()>100:
+		history_entries.resize(100)
+	GameState.record_history(message)
 	_show_message(message)
 	if is_instance_valid(menu_panel) and menu_tab=="Histórico":
 		_show_menu_tab("Histórico")
@@ -447,8 +448,15 @@ func _save()->void:
 	GameState.save_game()
 	_show_message("Jogo salvo!")
 func _exit_game()->void:
+	GameState.history_entries = history_entries.duplicate()
 	GameState.save_game()
 	get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_inside_tree():
+			GameState.history_entries = history_entries.duplicate()
+			GameState.save_game()
 
 func _add_touch_direction(label_text:String, action:String, point:Vector2)->void:
 	var button:=Button.new()
