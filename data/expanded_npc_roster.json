@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "description": "Elenco expandido de NPCs nomeados para Medieval Survival RPG. IDs são estáveis; personagens especiais não entram no sorteio de skins comuns.",
+  "excluded_roles": [
+    "curandeira",
+    "bebado",
+    "vampira",
+    "vendedor_ambulante"
+  ],
+  "characters": [
+    {
+      "id": "beggar_marta",
+      "name": "Marta",
+      "role": "mendiga",
+      "gender": "female",
+      "skin_id": "village_woman_02",
+      "spawn": {
+        "district": "praca",
+        "schedule": "day_and_evening"
+      },
+      "behavior": [
+        "pedir_moedas",
+        "contar_boatos",
+        "lembrar_generosidade"
+      ],
+      "unique": true
+    },
+    {
+      "id": "farmer_lina",
+      "name": "Lina",
+      "role": "camponesa",
+      "gender": "female",
+      "skin_id": "village_woman_01",
+      "spawn": {
+        "district": "campos",
+        "schedule": "06-18"
+      },
+      "behavior": [
+        "trabalhar_na_lavoura",
+        "vender_colheita",
+        "comentar_clima"
+      ],
+      "unique": true
+    },
+    {
+      "id": "merchant_elias",
+      "name": "Elias",
+      "role": "mercador",
+      "gender": "male",
+      "skin_id": "merchant_man_01",
+      "spawn": {
+        "district": "mercado",
+        "schedule": "07-19"
+      },
+      "behavior": [
+        "comprar_vender",
+        "variar_precos",
+        "reagir_a_eventos"
+      ],
+      "unique": true
+    },
+    {
+      "id": "blacksmith_helga",
+      "name": "Helga",
+      "role": "ferreira",
+      "gender": "female",
+      "skin_id": "guard_woman_01",
+      "spawn": {
+        "district": "forja",
+        "schedule": "08-18"
+      },
+      "behavior": [
+        "reparar_equipamentos",
+        "vender_ferramentas",
+        "comentar_materiais"
+      ],
+      "unique": true
+    },
+    {
+      "id": "knight_serena",
+      "name": "Serena",
+      "role": "cavaleira",
+      "gender": "female",
+      "skin_id": "noble_woman_01",
+      "spawn": {
+        "district": "castelo",
+        "schedule": "06-22"
+      },
+      "behavior": [
+        "patrulhar",
+        "abordar_suspeitos",
+        "proteger_cidadaos"
+      ],
+      "unique": true
+    },
+    {
+      "id": "witch_morwen",
+      "name": "Morwen",
+      "role": "bruxa",
+      "gender": "female",
+      "skin_id": "witch_morwen",
+      "spawn": {
+        "district": "aleatorio_fora_do_centro",
+        "schedule": "04:00"
+      },
+      "behavior": [
+        "aparecer_as_04",
+        "aproximar_se_do_jogador",
+        "petrificar_por_20_segundos"
+      ],
+      "unique": true,
+      "special_event": {
+        "hour": 4,
+        "freeze_player_seconds": 20,
+        "once_per_night": true
+      }
+    },
+    {
+      "id": "guard_edric",
+      "name": "Edric",
+      "role": "guarda",
+      "gender": "male",
+      "skin_id": "merchant_man_01",
+      "spawn": {
+        "district": "portoes_e_praca",
+        "schedule": "night_patrol"
+      },
+      "behavior": [
+        "patrulhar_a_noite",
+        "abordar_hyato",
+        "avaliar_respostas_suspeitas"
+      ],
+      "unique": true
+    },
+    {
+      "id": "noble_isolde",
+      "name": "Lady Isolde",
+      "role": "nobre",
+      "gender": "female",
+      "skin_id": "noble_woman_01",
+      "spawn": {
+        "district": "castelo",
+        "schedule": "10-20"
+      },
+      "behavior": [
+        "frequentar_castelo",
+        "participar_eventos",
+        "espalhar_rumores"
+      ],
+      "unique": true
+    },
+    {
+      "id": "woodcutter_rolf",
+      "name": "Rolf",
+      "role": "lenhador",
+      "gender": "male",
+      "skin_id": "village_man_01",
+      "spawn": {
+        "district": "floresta",
+        "schedule": "06-17"
+      },
+      "behavior": [
+        "cortar_madeira",
+        "transportar_recursos",
+        "avisar_perigos"
+      ],
+      "unique": true
+    },
+    {
+      "id": "farmer_tomas",
+      "name": "Tomás",
+      "role": "agricultor",
+      "gender": "male",
+      "skin_id": "village_man_01",
+      "spawn": {
+        "district": "campos",
+        "schedule": "06-18"
+      },
+      "behavior": [
+        "plantar_colher",
+        "vender_alimentos",
+        "conversar_com_lina"
+      ],
+      "unique": true
+    },
+    {
+      "id": "scribe_amelia",
+      "name": "Amélia",
+      "role": "escrivã",
+      "gender": "female",
+      "skin_id": "village_woman_01",
+      "spawn": {
+        "district": "prefeitura",
+        "schedule": "08-17"
+      },
+      "behavior": [
+        "registrar_ocorrencias",
+        "publicar_avisos",
+        "comentar_investigacoes"
+      ],
+      "unique": true
+    },
+    {
+      "id": "stable_master_darian",
+      "name": "Darian",
+      "role": "tratador_de_cavalos",
+      "gender": "male",
+      "skin_id": "village_man_01",
+      "spawn": {
+        "district": "estabulos",
+        "schedule": "06-19"
+      },
+      "behavior": [
+        "cuidar_cavalos",
+        "oferecer_missoes",
+        "reagir_a_eventos"
+      ],
+      "unique": true
+    }
+  ],
+  "global_rules": {
+    "persistent_identity": true,
+    "dead_npcs_respawn": false,
+    "save_death_by_npc_id": true,
+    "rumors_reference_only_known_events": true,
+    "no_ai_dialogue_generation": true,
+    "all_dialogue_options_per_step": 4
+  }
+}
