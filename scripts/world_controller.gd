@@ -54,14 +54,14 @@ func _spawn_villagers() -> void:
 		var actor=NPC_SCENE.instantiate()
 		var female := i%3 != 2
 		var skin:String=female_skins[randi_range(0,female_skins.size()-1)] if female else male_skins[randi_range(0,male_skins.size()-1)]
-		actor.configure("villager_%03d" % (i+1),names[i%names.size()]+" %d" % (i+1),skin,female)
+		actor.call("configure","villager_%03d" % (i+1),names[i%names.size()]+" %d" % (i+1),skin,female)
 		actor.position=Vector2(170+(i%8)*150,150+int(i/8)*190)
 		add_child(actor)
 		npc_nodes.append(actor)
 func _spawn_princess_once() -> void:
 	if unique_spawned.has("princess_abbe"): return
 	var princess=NPC_SCENE.instantiate()
-	princess.configure("princess_abbe","Princesa Abbe","princess_abbe",true)
+	princess.call("configure","princess_abbe","Princesa Abbe","princess_abbe",true)
 	princess.position=Vector2(1450,420)
 	princess.set_meta("unique_character",true)
 	add_child(princess)
