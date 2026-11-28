@@ -77,17 +77,13 @@ func advance_hour() -> void:
 		health = maxi(0, health - 10)
 		hour = 6
 		day += 1
+		_report_night_disappearances()
 		notification_requested.emit("Hyato desmaiou ao amanhecer e acordou no dia seguinte, exausto.")
 		day_changed.emit(day)
 	elif hour >= 24:
 		hour = 0
 		day += 1
-		for record_index in range(night_kill_records.size()):
-			var record: Dictionary = night_kill_records[record_index]
-			if int(record.get("day", day)) < day and not bool(record.get("reported", false)):
-				record["reported"] = true
-				night_kill_records[record_index] = record
-				notification_requested.emit("Rumor na vila: %s desapareceu durante a noite. Ninguém sabe quem foi." % str(record.get("name", "Um morador")))
+		_report_night_disappearances()
 		day_changed.emit(day)
 		state_changed.emit()
 	save_game()
@@ -98,6 +94,7 @@ func sleep_until_morning() -> void:
 	is_sleeping = false
 	hour = 6
 	day += 1
+	_report_night_disappearances()
 	day_changed.emit(day)
 	state_changed.emit()
 	save_game()
@@ -485,3 +482,12 @@ func load_game() -> void:
 	petrification_seconds_left = 0.0
 	is_inside_house = false
 	state_changed.emit()
+
+
+func _report_night_disappearances() -> void:
+	for record_index in range(night_kill_records.size()):
+		var record: Dictionary = night_kill_records[record_index]
+		if int(record.get("day", day)) < day and not bool(record.get("reported", false)):
+			record["reported"] = true
+			night_kill_records[record_index] = record
+			notification_requested.emit("Rumor na vila: %s desapareceu durante a noite. Ninguém sabe quem foi." % str(record.get("name", "Um morador")))
