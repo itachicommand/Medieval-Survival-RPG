@@ -2,11 +2,11 @@ extends Control
 const WORLD_SCRIPT=preload("res://scripts/world_controller.gd")
 const TRADE_SCRIPT=preload("res://scripts/apple_trade.gd")
 const WITCH_SCRIPT=preload("res://scripts/witch_rumor_system.gd")
-var world_view:Node2D
+var world_view
 var clock_label:Label
 var status_label:Label
 var message_label:Label
-var trade_system:Node
+var trade_system
 var nearby_npc:Node
 var elapsed:=0.0
 var jail_overlay:ColorRect
@@ -66,6 +66,10 @@ func _build_ui()->void:
 	message_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	add_child(message_label)
+	_add_touch_direction("↑", "move_up", Vector2(92, 490))
+	_add_touch_direction("↓", "move_down", Vector2(92, 590))
+	_add_touch_direction("←", "move_left", Vector2(40, 540))
+	_add_touch_direction("→", "move_right", Vector2(144, 540))
 	var actions:=HBoxContainer.new()
 	actions.anchor_left=0.02
 	actions.anchor_right=0.98
@@ -96,9 +100,9 @@ func _button(parent:Node,text:String,callback:Callable)->void:
 	parent.add_child(b)
 func _update_nearby()->void:
 	nearby_npc=null
-	if not is_instance_valid(world_view) or not is_instance_valid(world_view.player):return
+	if not is_instance_valid(world_view) or not is_instance_valid(world_view.get("player")):return
 	var best:=90.0
-	for actor in world_view.npc_nodes:
+	for actor in world_view.get("npc_nodes"):
 		if not is_instance_valid(actor):continue
 		var d:float=world_view.player.global_position.distance_to(actor.global_position)
 		if d<best:
@@ -150,3 +154,13 @@ func _save()->void:
 func _exit_game()->void:
 	GameState.save_game()
 	get_tree().quit()
+
+func _add_touch_direction(label_text:String, action:String, point:Vector2)->void:
+	var button:=Button.new()
+	button.text=label_text
+	button.position=point
+	button.size=Vector2(48,48)
+	button.add_theme_font_size_override("font_size",22)
+	button.button_down.connect(func():Input.action_press(action))
+	button.button_up.connect(func():Input.action_release(action))
+	add_child(button)
