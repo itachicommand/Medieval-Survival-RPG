@@ -7,7 +7,7 @@ var loan_due_day := -1
 var girlfriend_last_seen_day := 1
 var girlfriend_day_off := false
 var married := false
-var achievements: Dictionary = {}
+
 var last_duplicate_check := 0.0
 
 func _ready() -> void:
@@ -97,8 +97,8 @@ func recognize_ex_convict() -> void:
 		gossip("Ó lá... é o ex-presidiário. Fica esperto, voltou da cadeia há pouco.")
 
 func unlock(key: String, title: String) -> void:
-	if achievements.has(key): return
-	achievements[key] = title
+	if GameState.achievements.has(key): return
+	GameState.achievements[key] = title
 	GameState.notification_requested.emit("CONQUISTA: " + title)
 	GameState.save_game()
 
