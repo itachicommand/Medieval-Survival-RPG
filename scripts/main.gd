@@ -120,7 +120,7 @@ func _update_nearby()->void:
 	var best:=90.0
 	var near_woman := false
 	for actor in world_view.get("npc_nodes"):
-		if is_instance_valid(actor) and actor.get("is_female") and world_view.player.global_position.distance_to(actor.global_position) < 115.0:
+		if is_instance_valid(actor) and actor.get("is_female") and actor.get("npc_id") != GameState.girlfriend_id and world_view.player.global_position.distance_to(actor.global_position) < 115.0:
 			near_woman = true
 		if not is_instance_valid(actor):continue
 		var d:float=world_view.player.global_position.distance_to(actor.global_position)
