@@ -1,10 +1,6 @@
 extends Node
 class_name SocialEvents
 signal girlfriend_icon_changed(visible: bool)
-var loan_npc_id := ""
-var loan_amount := 0
-var loan_due_day := -1
-var girlfriend_last_seen_day := 1
 var girlfriend_day_off := false
 var married := false
 
@@ -21,11 +17,11 @@ func _on_day_changed(new_day: int) -> void:
 		GameState.ring_owned = true
 		GameState.notification_requested.emit("Você encontrou uma rara aliança medieval!")
 		GameState.save_game()
-	if loan_due_day == new_day:
+	if GameState.loan_due_day == new_day:
 		GameState.notification_requested.emit("O caloteiro: Ah, hoje tá difícil... deixa pra próxima vida.")
-	if GameState.girlfriend_id != "" and new_day - girlfriend_last_seen_day >= 3:
+	if GameState.girlfriend_id != "" and new_day - GameState.girlfriend_last_seen_day >= 3:
 		GameState.notification_requested.emit("%s: Sumiu por quantos dias mesmo? Achei que tinha virado comida de dragão ou ido parar na cadeia!" % GameState.girlfriend_name)
-		girlfriend_last_seen_day = new_day
+		GameState.girlfriend_last_seen_day = new_day
 	GameState.save_game()
 
 func record_action(action: String, detail: String = "") -> void:
@@ -46,25 +42,26 @@ func gossip(message: String) -> void:
 	GameState.notification_requested.emit("Fofoqueiro da praça: " + message)
 
 func request_loan(npc_id: String, amount: int) -> void:
-	if loan_due_day >= 0 or not [10, 20].has(amount):
+	if GameState.loan_due_day >= 0 or not [10, 20].has(amount):
 		GameState.notification_requested.emit("Ninguém está oferecendo empréstimo agora.")
 		return
-	loan_npc_id = npc_id
-	loan_amount = amount
-	loan_due_day = GameState.day + 1
+	GameState.loan_npc_id = npc_id
+	GameState.loan_amount = amount
+	GameState.loan_due_day = GameState.day + 1
 	GameState.coins += amount
 	GameState.notification_requested.emit("Prometo pela minha honra que amanhã te devolvo! Você recebeu %d moedas." % amount)
 	GameState._changed()
 
 func collect_loan() -> void:
-	if loan_due_day < 0:
+	if GameState.loan_due_day < 0:
 		GameState.notification_requested.emit("Você não tem ninguém para cobrar.")
-	elif GameState.day < loan_due_day:
+	elif GameState.day < GameState.loan_due_day:
 		GameState.notification_requested.emit("O prazo do empréstimo ainda não chegou.")
 	else:
 		GameState.notification_requested.emit("Ah, hoje tá difícil... deixa pra próxima vida.")
-		loan_due_day = -1
-		loan_amount = 0
+		GameState.loan_due_day = -1
+		GameState.loan_amount = 0
+		GameState.save_game()
 
 func wear_ring() -> void:
 	if not GameState.ring_owned:
@@ -82,7 +79,8 @@ func wear_ring() -> void:
 func girlfriend_visit() -> String:
 	if girlfriend_day_off:
 		return "Hoje é meu dia de folga, meu bem. Tenta outro dia."
-	girlfriend_last_seen_day = GameState.day
+	GameState.girlfriend_last_seen_day = GameState.day
+	GameState.save_game()
 	return GameState.visit_girlfriend()
 
 func check_jealousy(near_woman: bool) -> void:
