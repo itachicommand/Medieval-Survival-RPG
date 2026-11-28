@@ -1,111 +1,152 @@
 extends Control
-
-var clock_label: Label
-var status_label: Label
-var message_label: Label
-var world_panel: ColorRect
-var action_panel: HBoxContainer
-var elapsed := 0.0
-
-func _ready() -> void:
-	_build_interface()
+const WORLD_SCRIPT=preload("res://scripts/world_controller.gd")
+const TRADE_SCRIPT=preload("res://scripts/apple_trade.gd")
+const WITCH_SCRIPT=preload("res://scripts/witch_rumor_system.gd")
+var world_view:Node2D
+var clock_label:Label
+var status_label:Label
+var message_label:Label
+var trade_system:Node
+var nearby_npc:Node
+var elapsed:=0.0
+var jail_overlay:ColorRect
+func _ready()->void:
+	_setup_input()
+	_build_ui()
+	world_view=Node2D.new()
+	world_view.set_script(WORLD_SCRIPT)
+	add_child(world_view)
+	trade_system=TRADE_SCRIPT.new()
+	add_child(trade_system)
+	trade_system.trade_message.connect(_show_message)
+	var witch=WITCH_SCRIPT.new()
+	add_child(witch)
 	GameState.state_changed.connect(_refresh)
 	GameState.notification_requested.connect(_show_message)
 	GameState.jail_sequence_started.connect(_show_jail_scene)
+	GameState.betrayal_started.connect(_spawn_ex_girlfriend)
 	_refresh()
-
-func _process(delta: float) -> void:
-	elapsed += delta
-	if elapsed >= 8.0:
-		elapsed = 0.0
+	if GameState.is_in_jail:_show_jail_scene()
+func _setup_input()->void:
+	var keys={"move_left":[KEY_A,KEY_LEFT],"move_right":[KEY_D,KEY_RIGHT],"move_up":[KEY_W,KEY_UP],"move_down":[KEY_S,KEY_DOWN]}
+	for action in keys:
+		if not InputMap.has_action(action):InputMap.add_action(action)
+		for code in keys[action]:
+			var event:=InputEventKey.new()
+			event.physical_keycode=code
+			InputMap.action_add_event(action,event)
+func _process(delta:float)->void:
+	if GameState.is_in_jail:return
+	elapsed+=delta
+	if elapsed>=8.0:
+		elapsed=0.0
 		GameState.advance_hour()
-
-func _build_interface() -> void:
+	_update_nearby()
+func _build_ui()->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color("#293b2b")
+	var background:=ColorRect.new()
+	background.color=Color("#202b25")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
-
-	world_panel = ColorRect.new()
-	world_panel.color = Color("#58734a")
-	world_panel.anchor_left = 0.04
-	world_panel.anchor_top = 0.08
-	world_panel.anchor_right = 0.96
-	world_panel.anchor_bottom = 0.78
-	add_child(world_panel)
-
-	var title := Label.new()
-	title.text = "MEDIEVAL SURVIVAL"
-	title.add_theme_font_size_override("font_size", 30)
-	title.position = Vector2(30, 18)
-	world_panel.add_child(title)
-
-	clock_label = Label.new()
-	clock_label.position = Vector2(30, 70)
-	clock_label.add_theme_font_size_override("font_size", 22)
-	world_panel.add_child(clock_label)
-
-	status_label = Label.new()
-	status_label.position = Vector2(30, 115)
-	status_label.add_theme_font_size_override("font_size", 20)
-	world_panel.add_child(status_label)
-
-	message_label = Label.new()
-	message_label.anchor_left = 0.12
-	message_label.anchor_right = 0.88
-	message_label.anchor_top = 0.80
-	message_label.anchor_bottom = 0.90
-	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	message_label.add_theme_font_size_override("font_size", 18)
+	var hud:=PanelContainer.new()
+	hud.position=Vector2(8,8)
+	hud.custom_minimum_size=Vector2(430,72)
+	add_child(hud)
+	var column:=VBoxContainer.new()
+	hud.add_child(column)
+	clock_label=Label.new()
+	column.add_child(clock_label)
+	status_label=Label.new()
+	column.add_child(status_label)
+	message_label=Label.new()
+	message_label.anchor_left=0.18
+	message_label.anchor_right=0.82
+	message_label.anchor_top=0.79
+	message_label.anchor_bottom=0.89
+	message_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	add_child(message_label)
-
-	action_panel = HBoxContainer.new()
-	action_panel.anchor_left = 0.04
-	action_panel.anchor_right = 0.96
-	action_panel.anchor_top = 0.91
-	action_panel.anchor_bottom = 0.99
-	action_panel.add_theme_constant_override("separation", 12)
-	add_child(action_panel)
-
-	_add_button("Comprar maçã (5)", GameState.buy_apple)
-	_add_button("Dormir", GameState.sleep_until_morning)
-	_add_button("Status", _show_status)
-	_add_button("Salvar", _save)
-	_add_button("Sair", _exit_game)
-
-func _add_button(label_text: String, callback: Callable) -> void:
-	var button := Button.new()
-	button.text = label_text
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size.y = 48
-	button.pressed.connect(callback)
-	action_panel.add_child(button)
-
-func _refresh() -> void:
-	if not is_instance_valid(clock_label):
+	var actions:=HBoxContainer.new()
+	actions.anchor_left=0.02
+	actions.anchor_right=0.98
+	actions.anchor_top=0.90
+	actions.anchor_bottom=0.99
+	actions.add_theme_constant_override("separation",4)
+	add_child(actions)
+	_button(actions,"Falar",func():_interact("talk"))
+	_button(actions,"Beijar",func():_interact("kiss"))
+	_button(actions,"Namorar",func():_interact("date"))
+	_button(actions,"Bater",func():_interact("hit"))
+	_button(actions,"Visitar",func():_interact("visit"))
+	_button(actions,"Comprar maçã",GameState.buy_apple)
+	_button(actions,"Vender 5",func():trade_system.offer_apple(5))
+	_button(actions,"Vender 10",func():trade_system.offer_apple(10))
+	_button(actions,"Vender 40",func():trade_system.offer_apple(40))
+	_button(actions,"Vender 99",func():trade_system.offer_apple(99))
+	_button(actions,"Dormir",GameState.sleep_until_morning)
+	_button(actions,"Status",_show_status)
+	_button(actions,"Salvar",_save)
+	_button(actions,"Sair",_exit_game)
+func _button(parent:Node,text:String,callback:Callable)->void:
+	var b:=Button.new()
+	b.text=text
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size=Vector2(0,44)
+	b.pressed.connect(callback)
+	parent.add_child(b)
+func _update_nearby()->void:
+	nearby_npc=null
+	if not is_instance_valid(world_view) or not is_instance_valid(world_view.player):return
+	var best:=90.0
+	for actor in world_view.npc_nodes:
+		if not is_instance_valid(actor):continue
+		var d:float=world_view.player.global_position.distance_to(actor.global_position)
+		if d<best:
+			best=d
+			nearby_npc=actor
+func _interact(action:String)->void:
+	if not is_instance_valid(nearby_npc):
+		_show_message("Aproxime-se de um NPC para interagir.")
 		return
-	var period := "manhã" if GameState.hour < 12 else ("tarde" if GameState.hour < 20 else "noite")
-	clock_label.text = "Dia %d  |  %02d:00  |  %s" % [GameState.day, GameState.hour, period]
-	status_label.text = "Hyato Corvü, 18 anos  |  Vida: %d/100  |  Moedas: %d  |  Maçãs: %d  |  %s" % [GameState.health, GameState.coins, GameState.apples, GameState.civil_status]
-
-func _show_message(message: String) -> void:
-	message_label.text = message
+	nearby_npc.interact(action)
+func _refresh()->void:
+	if not is_instance_valid(clock_label):return
+	var period:="manhã" if GameState.hour<12 else ("tarde" if GameState.hour<20 else "noite")
+	clock_label.text="Dia %d | %02d:00 | %s" % [GameState.day,GameState.hour,period]
+	status_label.text="Hyato Corvü, 18 | Vida %d/100 | $%d | Maçãs %d | %s" % [GameState.health,GameState.coins,GameState.apples,GameState.civil_status]
+func _show_message(text:String)->void:
+	if is_instance_valid(message_label):message_label.text=text
 	_refresh()
-
-func _show_status() -> void:
-	var relationship := GameState.girlfriend_name if GameState.girlfriend_id != "" else "Nenhuma"
-	_show_message("Nome: Hyato Corvü | Idade: 18 | Estado civil: %s | Namorada: %s" % [GameState.civil_status, relationship])
-
-func _save() -> void:
+func _show_status()->void:
+	var gf:=GameState.girlfriend_name if GameState.girlfriend_id!="" else "Nenhuma"
+	_show_message("Hyato Corvü | 18 anos (fixos) | %s | Girlfriend: %s | Dia %d | Casas: %d" % [GameState.civil_status,gf,GameState.day,GameState.total_houses])
+func _spawn_ex_girlfriend(_name:String)->void:
+	if not is_instance_valid(world_view) or not is_instance_valid(world_view.player):return
+	var marker:=ColorRect.new()
+	marker.color=Color("#bd6c91")
+	marker.size=Vector2(22,34)
+	marker.position=world_view.player.position+Vector2(30,0)
+	world_view.add_child(marker)
+func _show_jail_scene()->void:
+	jail_overlay=ColorRect.new()
+	jail_overlay.color=Color("#101116")
+	jail_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(jail_overlay)
+	var text:=Label.new()
+	text.text="||||     ||||     ||||\n\nHYATO CORVÜ\nPRESO\n\n7 MESES DEPOIS..."
+	text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text.add_theme_font_size_override("font_size",32)
+	jail_overlay.add_child(text)
+	get_tree().create_timer(4.0).timeout.connect(_finish_jail)
+func _finish_jail()->void:
+	GameState.complete_jail_sentence()
+	if is_instance_valid(jail_overlay):jail_overlay.queue_free()
+	jail_overlay=null
+func _save()->void:
 	GameState.save_game()
 	_show_message("Jogo salvo!")
-
-func _exit_game() -> void:
+func _exit_game()->void:
 	GameState.save_game()
 	get_tree().quit()
-
-func _show_jail_scene() -> void:
-	world_panel.color = Color("#24242a")
-	_show_message("ATRÁS DAS GRADES — 7 meses depois...")
