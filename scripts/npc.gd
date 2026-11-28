@@ -4,12 +4,17 @@ var npc_name:="Moradora"
 var skin_id:="village_woman_01"
 var is_female:=true
 var interaction
+var wander_timer := 0.0
+var wander_direction := Vector2.ZERO
+var home_position := Vector2.ZERO
 func configure(id:String,display_name:String,appearance_id:String,female:bool=true)->void:
 	npc_id=id
 	npc_name=display_name
 	skin_id=appearance_id
 	is_female=female
 func _ready()->void:
+	home_position = position
+	wander_timer = randf_range(1.0, 4.0)
 	var body:=ColorRect.new()
 	body.color=Color("#b8b9c8") if is_female else Color("#a17b55")
 	body.position=Vector2(-10,-15)
@@ -40,3 +45,12 @@ func interact(action:String)->void:
 		"visit":interaction.visit_as_girlfriend()
 func _kiss_scene(_id:String,appearance:String)->void:
 	GameState.notification_requested.emit("Cena de beijo solicitada: Hyato + skin %s. Falta conectar a ilustração final dessa skin." % appearance)
+
+func _process(delta: float) -> void:
+	wander_timer -= delta
+	if wander_timer <= 0.0:
+		wander_timer = randf_range(2.0, 5.0)
+		wander_direction = Vector2(randf_range(-1.0,1.0),randf_range(-1.0,1.0)).normalized()
+	if global_position.distance_to(home_position) > 115.0:
+		wander_direction = (home_position - global_position).normalized()
+	position += wander_direction * 18.0 * delta
