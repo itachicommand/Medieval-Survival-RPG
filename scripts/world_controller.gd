@@ -220,6 +220,6 @@ func _spawn_special_npcs() -> void:
 		actor.call("configure", data.id, data.name, data.skin, data.female)
 		actor.set_meta("special_role", data.role)
 		actor.set_meta("unique_character", true)
-		actor.position = data.position
+		actor.position = Vector2(randf_range(1750.0, 2200.0), randf_range(900.0, 1180.0)) if data.id == "witch_morwen" else data.position
 		add_child(actor)
 		npc_nodes.append(actor)
