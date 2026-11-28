@@ -465,7 +465,10 @@ func load_game() -> void:
 	inventory = parsed.get("inventory", {"knife": 0, "water": 0})
 	dead_npc_ids.clear()
 	for dead_id in parsed.get("dead_npc_ids", []): dead_npc_ids.append(str(dead_id))
-	night_kill_records = parsed.get("night_kill_records", [])
+	night_kill_records.clear()
+	for record in parsed.get("night_kill_records", []):
+		if typeof(record) == TYPE_DICTIONARY:
+			night_kill_records.append(record)
 	guard_suspicion = int(parsed.get("guard_suspicion", 0))
 	witch_event_day = int(parsed.get("witch_event_day", -1))
 	night_swoon_prevented_day = int(parsed.get("night_swoon_prevented_day", -1))
