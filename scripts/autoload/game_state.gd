@@ -45,6 +45,14 @@ var settings_snapshot: Dictionary = {}
 var girlfriend_day_off := false
 var married := false
 var is_sleeping := false
+var inventory: Dictionary = {"knife": 0, "water": 0}
+var dead_npc_ids: Array[String] = []
+var night_kill_records: Array[Dictionary] = []
+var guard_suspicion := 0
+var witch_event_day := -1
+var is_petrified := false
+var petrification_seconds_left := 0.0
+var night_swoon_prevented_day := -1
 
 func _ready() -> void:
 	randomize()
@@ -221,6 +229,61 @@ func betray_girlfriend(new_npc_id: String, new_npc_name: String) -> void:
 	notification_requested.emit("%s chamou você de tarado! %s descobriu e terminou. Espere 4 dias." % [new_npc_name, former_name])
 	_changed()
 
+func buy_knife() -> bool:
+	if int(inventory.get("knife", 0)) > 0:
+		notification_requested.emit("Você já possui uma faca.")
+		return false
+	if coins < 77:
+		notification_requested.emit("Você precisa de 77 moedas para comprar a faca.")
+		return false
+	coins -= 77
+	inventory["knife"] = 1
+	notification_requested.emit("Você comprou uma faca por 77 moedas.")
+	_changed()
+	return true
+
+func assassinate_npc(npc_id: String, npc_name: String) -> bool:
+	var is_night := hour >= 20 or hour <= 4
+	if not is_night:
+		notification_requested.emit("Essa ação só está disponível durante a noite.")
+		return false
+	if int(inventory.get("knife", 0)) <= 0:
+		notification_requested.emit("Você precisa ter uma faca no inventário.")
+		return false
+	if npc_id == "princess_abbe" or npc_id == "witch_morwen" or npc_id == "guard_edric" or npc_id == "noble_isolde":
+		notification_requested.emit("Esse personagem não pode ser alvo dessa ação.")
+		return false
+	if dead_npc_ids.has(npc_id):
+		return false
+	dead_npc_ids.append(npc_id)
+	night_kill_records.append({"npc_id": npc_id, "name": npc_name, "day": day, "hour": hour})
+	night_swoon_prevented_day = day
+	record_history("Uma pessoa desapareceu durante a noite.")
+	notification_requested.emit("%s foi eliminado. A faca continua no inventário." % npc_name)
+	_changed()
+	return true
+
+func start_petrification() -> void:
+	if is_petrified or witch_event_day == day or is_in_jail or is_sleeping:
+		return
+	witch_event_day = day
+	is_petrified = true
+	petrification_seconds_left = 20.0
+	notification_requested.emit("Morwen lançou uma maldição! Hyato virou pedra por 20 segundos.")
+	save_game()
+
+func respond_to_guard(choice: int) -> void:
+	if choice == 0 or choice == 2:
+		guard_suspicion = mini(100, guard_suspicion + 15)
+		notification_requested.emit("Edric percebeu uma contradição na sua resposta. Suspeita: %d%%." % guard_suspicion)
+	elif choice == 1:
+		guard_suspicion = maxi(0, guard_suspicion - 5)
+		notification_requested.emit("Edric parece aceitar sua explicação.")
+	else:
+		guard_suspicion = mini(100, guard_suspicion + 5)
+		notification_requested.emit("Edric anotou sua resposta, mas ainda não tem provas.")
+	_changed()
+
 func reset_new_game() -> void:
 	player_name = "Hyato Corvü"
 	player_age = 18
@@ -256,6 +319,14 @@ func reset_new_game() -> void:
 	girlfriend_day_off = false
 	married = false
 	is_sleeping = false
+	inventory = {"knife": 0, "water": 0}
+	dead_npc_ids.clear()
+	night_kill_records.clear()
+	guard_suspicion = 0
+	witch_event_day = -1
+	is_petrified = false
+	petrification_seconds_left = 0.0
+	night_swoon_prevented_day = -1
 	save_game()
 	state_changed.emit()
 
@@ -305,7 +376,10 @@ func save_game() -> void:
 		"girlfriend_last_seen_day": girlfriend_last_seen_day,
 		"history_entries": history_entries, "player_world_position": [player_world_position.x, player_world_position.y],
 		"npc_snapshots": npc_snapshots, "dialogue_progress": dialogue_progress,
-		"settings_snapshot": settings_snapshot, "girlfriend_day_off": girlfriend_day_off, "married": married
+		"settings_snapshot": settings_snapshot, "girlfriend_day_off": girlfriend_day_off, "married": married,
+		"inventory": inventory, "dead_npc_ids": dead_npc_ids, "night_kill_records": night_kill_records,
+		"guard_suspicion": guard_suspicion, "witch_event_day": witch_event_day,
+		"night_swoon_prevented_day": night_swoon_prevented_day
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -360,4 +434,13 @@ func load_game() -> void:
 	settings_snapshot = parsed.get("settings_snapshot", {})
 	girlfriend_day_off = bool(parsed.get("girlfriend_day_off", false))
 	married = bool(parsed.get("married", civil_status == "Casado"))
+	inventory = parsed.get("inventory", {"knife": 0, "water": 0})
+	dead_npc_ids.clear()
+	for dead_id in parsed.get("dead_npc_ids", []): dead_npc_ids.append(str(dead_id))
+	night_kill_records = parsed.get("night_kill_records", [])
+	guard_suspicion = int(parsed.get("guard_suspicion", 0))
+	witch_event_day = int(parsed.get("witch_event_day", -1))
+	night_swoon_prevented_day = int(parsed.get("night_swoon_prevented_day", -1))
+	is_petrified = false
+	petrification_seconds_left = 0.0
 	state_changed.emit()
