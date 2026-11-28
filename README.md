@@ -14,7 +14,7 @@ RPG medieval 2D top-down para Android, em orientação horizontal (landscape), d
 - Relógio de 00 a 23; dormir avança para 06:00 do dia seguinte.
 - Mundo top-down gerado por código com 200 marcadores de casas distribuídas em bairros (16 colunas por 13 fileiras, com 8 espaços reservados).
 - Hyato controlável por WASD/setas e joystick virtual touch.
-- NPCs com identificadores próprios e catálogo de skins reutilizáveis. Cada morador segue uma rotina diária: trabalha pela manhã, circula pela vila à tarde e retorna ao seu ponto de origem a partir das 18h.
+- 80 moradores comuns com nomes e identificadores próprios, distribuídos por toda a vila, além da Princesa Abbe como personagem única; catálogo de skins reutilizáveis. Cada morador segue uma rotina diária: trabalha pela manhã, circula pela vila à tarde e retorna ao seu ponto de origem a partir das 18h.
 - Princesa Abbe é personagem única, fora do sorteio comum; instância identificada por `princess_abbe`.
 
 ## Sistemas implementados no protótipo
