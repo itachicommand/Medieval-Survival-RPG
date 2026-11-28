@@ -71,7 +71,7 @@ func interact(action: String) -> void:
 		GameState.notification_requested.emit("Helga: Uma faca custa 77 moedas. Escolha Comprar para adquirir.")
 		return
 	if action == "talk" and role == "guard":
-		GameState.notification_requested.emit("Edric: Onde você esteve durante a noite? Responda com cuidado.")
+		get_tree().call_group("game_ui", "start_guard_interrogation")
 		return
 	if action == "talk" and role == "noble":
 		GameState.notification_requested.emit("Lady Isolde: A corte está cheia de rumores hoje.")
