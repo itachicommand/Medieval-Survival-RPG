@@ -13,6 +13,10 @@ func configure(id:String,display_name:String,appearance_id:String,female:bool=tr
 	skin_id=appearance_id
 	is_female=female
 func _ready()->void:
+	add_to_group("persistent_npc")
+	var saved: Dictionary = GameState.npc_snapshots.get(npc_id, {})
+	if not saved.is_empty():
+		position = Vector2(float(saved.get("x", position.x)), float(saved.get("y", position.y)))
 	home_position = position
 	wander_timer = randf_range(1.0, 4.0)
 	var body:=ColorRect.new()
