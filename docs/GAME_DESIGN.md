@@ -10,6 +10,9 @@ RPG de sobrevivência medieval 2D, animado, para Android em orientação horizon
 - Vida máxima: 100 pontos (ícones de estrelas/corações na interface poderão representar a vida).
 
 ## Mundo, tempo e salvamento
+- **Escala mínima obrigatória: 100 casas no mapa.** Esse é o piso, não o limite; o mundo deve parecer uma região medieval grande e povoada.
+- As casas devem ter posições e identidades próprias. A arquitetura do projeto deve permitir interiores acessíveis e reutilizáveis, sem exigir uma cena exclusiva e pesada para cada casa.
+- Planejar o mapa em regiões/bairros e dividir o mundo em cenas ou setores carregados conforme necessário, para manter desempenho no Android.
 - Relógio de 0 a 23 horas; 0 inicia um novo dia.
 - 1h representa uma hora da manhã; períodos manhã/tarde/noite são exibidos.
 - Dormir avança para 06:00 do dia seguinte.
