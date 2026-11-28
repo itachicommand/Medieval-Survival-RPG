@@ -23,7 +23,7 @@ RPG medieval 2D top-down para Android, em orientação horizontal (landscape), d
 - Visita carinhosa e cura completa se a vida estiver abaixo de 69; bloqueio de visita por 7 dias após a libertação.
 - Primeiro golpe gera aviso; segundo golpe contra a mesma pessoa chama guardas e inicia julgamento.
 - Tribunal com 70% de absolvição e 30% de condenação; prisão e retorno após 7 meses.
-- Compra e venda de maçãs com reações dos compradores.
+- Compra e venda de maçãs com reações dos compradores. Sistema de sobrevivência com fome e sede: os medidores diminuem a cada hora, a fome/sede zeradas causam dano, maçãs recuperam fome e água recupera sede.
 - Boato raro de bruxaria com chance diária de 2%, intervalo mínimo de 18 dias e lista de 199 mulheres.
 - Fofoqueiro, empréstimos, aliança, ciúmes, folgas da namorada, conquistas e dano.
 - Conversas com quatro categorias de resposta e banco de falas previamente escritas, sem geração por IA.\n- Mapa acessível pelo menu de três pontos, com casas, pontos de interesse, posição de Hyato e marcador da Girlfriend atual.\n- Ciclo visual de dia/noite: o cenário escurece a partir das 18h e fica noturno às 20h.\n- Casa de Hyato: entrada para dormir disponível a partir das 20h; Hyato fica sem controle durante a sequência, a tela escurece e o texto animado “Zzz...” aparece até amanhecer.
