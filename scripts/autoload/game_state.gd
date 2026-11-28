@@ -28,6 +28,7 @@ var last_witch_rumor_day := -1000
 var court_trials_survived := 0
 var achievements: Dictionary = {}
 var has_been_jailed := false
+var ring_owned := false
 
 func _ready() -> void:
 	randomize()
@@ -180,7 +181,7 @@ func _changed() -> void:
 	save_game()
 
 func save_game() -> void:
-	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day,"court_trials_survived":court_trials_survived,"achievements":achievements,"has_been_jailed":has_been_jailed}
+	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day,"court_trials_survived":court_trials_survived,"achievements":achievements,"has_been_jailed":has_been_jailed,"ring_owned":ring_owned}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(data, "\t"))
 
@@ -207,5 +208,6 @@ func load_game() -> void:
 	court_trials_survived = int(parsed.get("court_trials_survived", 0))
 	achievements = parsed.get("achievements", {})
 	has_been_jailed = bool(parsed.get("has_been_jailed", false))
+	ring_owned = bool(parsed.get("ring_owned", false))
 	civil_status = str(parsed.get("civil_status", civil_status))
 	state_changed.emit()
