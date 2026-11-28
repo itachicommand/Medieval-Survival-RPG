@@ -42,13 +42,14 @@ var dialogue_progress: Dictionary = {}
 var settings_snapshot: Dictionary = {}
 var girlfriend_day_off := false
 var married := false
+var is_sleeping := false
 
 func _ready() -> void:
 	randomize()
 	load_game()
 
 func advance_hour() -> void:
-	if is_in_jail: return
+	if is_in_jail or is_sleeping: return
 	hour += 1
 	if hour >= 24:
 		hour = 0
@@ -60,6 +61,7 @@ func advance_hour() -> void:
 
 func sleep_until_morning() -> void:
 	if is_in_jail: return
+	is_sleeping = false
 	hour = 6
 	day += 1
 	day_changed.emit(day)
@@ -224,6 +226,7 @@ func reset_new_game() -> void:
 	dialogue_progress.clear()
 	girlfriend_day_off = false
 	married = false
+	is_sleeping = false
 	save_game()
 	state_changed.emit()
 
