@@ -52,7 +52,7 @@ func interact(action:String)->void:
 		"hit":interaction.hit()
 		"visit":interaction.visit_as_girlfriend()
 func _kiss_scene(_id:String,appearance:String)->void:
-	GameState.notification_requested.emit("Cena de beijo solicitada: Hyato + skin %s. Falta conectar a ilustração final dessa skin." % appearance)
+	get_tree().call_group("game_ui", "show_kiss_scene", appearance)
 
 func _process(delta: float) -> void:
 	wander_timer -= delta
