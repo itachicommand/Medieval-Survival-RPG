@@ -368,8 +368,8 @@ func start_conversation(npc_name:String)->void:
 	conversation_choices=VBoxContainer.new()
 	conversation_choices.add_theme_constant_override("separation",6)
 	layout.add_child(conversation_choices)
-	conversation_system.begin(npc_name)
-	_render_conversation({"npc":npc_name+": Olá. Você queria conversar comigo?"})
+	var opening:Dictionary = conversation_system.begin(npc_name)
+	_render_conversation(opening)
 	_show_conversation_category("Neutra")
 
 func _show_conversation_category(category:String)->void:
