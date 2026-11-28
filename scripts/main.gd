@@ -30,6 +30,7 @@ var conversation_text: Label
 var conversation_choices: VBoxContainer
 var active_conversation := false
 func _ready()->void:
+	history_entries = GameState.history_entries.duplicate()
 	_setup_input()
 	_build_ui()
 	world_view=Node2D.new()
