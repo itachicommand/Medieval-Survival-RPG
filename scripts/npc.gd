@@ -3,7 +3,7 @@ var npc_id:=""
 var npc_name:="Moradora"
 var skin_id:="village_woman_01"
 var is_female:=true
-var interaction:Node
+var interaction
 func configure(id:String,display_name:String,appearance_id:String,female:bool=true)->void:
 	npc_id=id
 	npc_name=display_name
