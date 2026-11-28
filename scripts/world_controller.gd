@@ -25,6 +25,15 @@ func _build_world() -> void:
 		house.position=Vector2(40+col*118,70+row*112)
 		house.size=Vector2(54,42)
 		add_child(house)
+		var obstacle := StaticBody2D.new()
+		obstacle.name = "HouseCollision_%03d" % (i + 1)
+		obstacle.position = house.position + house.size / 2.0
+		var obstacle_shape := CollisionShape2D.new()
+		var obstacle_rect := RectangleShape2D.new()
+		obstacle_rect.size = house.size
+		obstacle_shape.shape = obstacle_rect
+		obstacle.add_child(obstacle_shape)
+		add_child(obstacle)
 		var roof := ColorRect.new()
 		roof.color=Color("#593b32")
 		roof.position=house.position+Vector2(-5,-10)
