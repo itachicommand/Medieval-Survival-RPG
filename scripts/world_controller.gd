@@ -44,7 +44,8 @@ func _build_world() -> void:
 func _spawn_player() -> void:
 	player=CharacterBody2D.new()
 	player.name="HyatoCorvu"
-	player.position=Vector2(650,550)
+	player.add_to_group("world_player")
+	player.position=GameState.player_world_position
 	var body:=ColorRect.new()
 	body.color=Color("#29334c")
 	body.position=Vector2(-12,-18)
@@ -70,15 +71,23 @@ func _spawn_villagers() -> void:
 		var actor=NPC_SCENE.instantiate()
 		var female := i%3 != 2
 		var skin:String=female_skins[randi_range(0,female_skins.size()-1)] if female else male_skins[randi_range(0,male_skins.size()-1)]
-		actor.call("configure","villager_%03d" % (i+1),names[i%names.size()]+" %d" % (i+1),skin,female)
-		actor.position=Vector2(170+(i%8)*150,150+int(i/8)*190)
+		var npc_id := "villager_%03d" % (i+1)
+		var display_name := names[i%names.size()]+" %d" % (i+1)
+		var saved: Dictionary = GameState.npc_snapshots.get(npc_id, {})
+		if not saved.is_empty():
+			display_name = str(saved.get("name", display_name))
+			skin = str(saved.get("skin_id", skin))
+			female = bool(saved.get("is_female", female))
+		actor.call("configure",npc_id,display_name,skin,female)
+		actor.position=Vector2(float(saved.get("x",170+(i%8)*150)),float(saved.get("y",150+int(i/8)*190)))
 		add_child(actor)
 		npc_nodes.append(actor)
 func _spawn_princess_once() -> void:
 	if unique_spawned.has("princess_abbe"): return
 	var princess=NPC_SCENE.instantiate()
+	var princess_saved: Dictionary = GameState.npc_snapshots.get("princess_abbe", {})
 	princess.call("configure","princess_abbe","Princesa Abbe","princess_abbe",true)
-	princess.position=Vector2(1450,420)
+	princess.position=Vector2(float(princess_saved.get("x",1450)),float(princess_saved.get("y",420)))
 	princess.set_meta("unique_character",true)
 	add_child(princess)
 	npc_nodes.append(princess)
