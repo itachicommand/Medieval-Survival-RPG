@@ -1,5 +1,5 @@
 {
-  "description": "Catálogo inicial de skins reutilizáveis para NPCs.",
+  "description": "Catálogo de skins reutilizáveis para NPCs comuns e personagens únicos.",
   "skins": [
     {
       "id": "village_woman_01",
@@ -40,6 +40,16 @@
       "id": "merchant_man_01",
       "label": "Comerciante",
       "atlas_key": "man_02"
+    },
+    {
+      "id": "princess_abbe",
+      "npc_id": "princess_abbe",
+      "label": "Princesa Abbe (Princesa Real)",
+      "atlas_key": "princess_abbe",
+      "spawn_policy": "unique",
+      "max_instances": 1,
+      "random_spawn": false,
+      "notes": "Personagem única da história. Nunca incluir no sorteio ou pool de skins de NPCs comuns."
     }
   ]
 }
