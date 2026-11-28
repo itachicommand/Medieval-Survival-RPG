@@ -13,12 +13,16 @@ func configure(id: String, display_name: String, appearance_id: String, female: 
 	skin_id=appearance_id
 	is_female=female
 func talk() -> void:
+	var social = get_tree().get_first_node_in_group("social_system")
+	if social: social.recognize_ex_convict()
 	dialogue_requested.emit("%s: Olá! Como vai?" % npc_name)
 func kiss() -> void:
 	if not is_female:
 		npc_reacted.emit(npc_id, "%s se afastou." % npc_name)
 		return
 	kiss_scene_requested.emit(npc_id, skin_id)
+	var social = get_tree().get_first_node_in_group("social_system")
+	if social: social.record_action("kiss", npc_name)
 func ask_for_relationship() -> void:
 	if not is_female: return
 	if GameState.girlfriend_id != "" and GameState.girlfriend_id != npc_id:
@@ -26,7 +30,13 @@ func ask_for_relationship() -> void:
 	elif GameState.girlfriend_id == npc_id:
 		npc_reacted.emit(npc_id, "Vocês já estão namorando.")
 	else:
-		GameState.start_relationship(npc_id, npc_name)
+		var reaction := randf()
+		if reaction < 0.55:
+			GameState.start_relationship(npc_id, npc_name)
+		elif reaction < 0.80:
+			npc_reacted.emit(npc_id, "Hmm... será que você aguenta o tranco?")
+		else:
+			npc_reacted.emit(npc_id, "Kkkk, você é engraçado, vai procurando outra.")
 func hit() -> void:
 	GameState.hit_npc(npc_id)
 func visit_as_girlfriend() -> void:
