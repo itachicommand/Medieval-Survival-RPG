@@ -10,6 +10,7 @@ func _ready() -> void:
 	_spawn_villagers()
 	_spawn_princess_once()
 	_spawn_hazards()
+	_spawn_trees()
 func _build_world() -> void:
 	var ground := ColorRect.new()
 	ground.color=Color("#718b55")
@@ -108,3 +109,38 @@ func _spawn_hazards() -> void:
 		shape.shape = circle
 		hazard.add_child(shape)
 		add_child(hazard)
+
+func _spawn_trees() -> void:
+	var points := [
+		Vector2(115,310), Vector2(280,390), Vector2(460,250), Vector2(760,210),
+		Vector2(980,360), Vector2(1190,250), Vector2(1510,330), Vector2(1800,260),
+		Vector2(2100,410), Vector2(350,900), Vector2(700,1040), Vector2(980,930),
+		Vector2(1450,900), Vector2(1750,1050), Vector2(2050,900), Vector2(2220,650),
+		Vector2(570,650), Vector2(1320,620), Vector2(1900,720), Vector2(820,520)
+	]
+	for i in range(points.size()):
+		var tree := Node2D.new()
+		tree.name = "Tree_%02d" % (i + 1)
+		tree.position = points[i]
+		var trunk := ColorRect.new()
+		trunk.color = Color("#70452d")
+		trunk.position = Vector2(-7,2)
+		trunk.size = Vector2(14,30)
+		tree.add_child(trunk)
+		var crown := Polygon2D.new()
+		crown.color = Color("#285c36") if i % 2 == 0 else Color("#367344")
+		crown.polygon = PackedVector2Array([
+			Vector2(0,-42), Vector2(30,-12), Vector2(20,18),
+			Vector2(-20,18), Vector2(-30,-12)
+		])
+		tree.add_child(crown)
+		var shadow := StaticBody2D.new()
+		shadow.name = "TreeCollision"
+		var collision := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = 15
+		collision.shape = circle
+		collision.position = Vector2(0,12)
+		shadow.add_child(collision)
+		tree.add_child(shadow)
+		add_child(tree)
