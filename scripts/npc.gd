@@ -30,6 +30,14 @@ func _ready()->void:
 	circle.radius=24
 	shape.shape=circle
 	add_child(shape)
+	var blocker := StaticBody2D.new()
+	blocker.name = "NPCBlocker"
+	var blocker_shape := CollisionShape2D.new()
+	var blocker_circle := CircleShape2D.new()
+	blocker_circle.radius = 11
+	blocker_shape.shape = blocker_circle
+	blocker.add_child(blocker_shape)
+	add_child(blocker)
 	interaction=load("res://scripts/npc_interaction.gd").new()
 	interaction.configure(npc_id,npc_name,skin_id,is_female)
 	add_child(interaction)
