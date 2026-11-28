@@ -21,6 +21,7 @@ RPG de sobrevivência medieval 2D, animado, para Android em orientação horizon
 
 ## NPCs e interação
 - NPCs têm identificadores únicos, nomes e skins reutilizáveis.
+- **Princesa Abbe (Princesa Real) é uma NPC única:** usar o identificador `princess_abbe` e a skin `princess_abbe`, com limite global de 1 instância. Ela nunca pode entrar no pool/sorteio de NPCs comuns nem ser clonada por spawns aleatórios. O sistema de spawn deve tratá-la como personagem especial, criada apenas pelo ponto/evento narrativo definido para ela.
 - Ações sociais incluem conversar, beijar e iniciar namoro.
 - Cenas de beijo devem selecionar a ilustração/arte correspondente à skin exata da NPC escolhida, evitando gerar uma imagem genérica.
 - NPCs podem ser agredidos. Primeira agressão gera aviso; segunda agressão contra a mesma pessoa chama guardas e inicia julgamento.
