@@ -319,6 +319,7 @@ func _refresh()->void:
 	else:
 		status_label.remove_theme_color_override("font_color")
 		for strip in health_warning.get_children(): strip.visible = false
+	if is_instance_valid(menu_panel): _show_menu_tab(menu_tab)
 func _show_message(text:String)->void:
 	if is_instance_valid(message_label):message_label.text=text
 	_refresh()
