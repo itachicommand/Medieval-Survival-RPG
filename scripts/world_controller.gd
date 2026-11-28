@@ -62,7 +62,7 @@ func _spawn_princess_once() -> void:
 	if unique_spawned.has("princess_abbe"): return
 	var princess=NPC_SCENE.instantiate()
 	princess.configure("princess_abbe","Princesa Abbe","princess_abbe",true)
-	princess.position=Vector2(1900,420)
+	princess.position=Vector2(1450,420)
 	princess.set_meta("unique_character",true)
 	add_child(princess)
 	npc_nodes.append(princess)
