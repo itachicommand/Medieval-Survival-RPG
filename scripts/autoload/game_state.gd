@@ -10,7 +10,7 @@ const SAVE_PATH := "user://medieval_survival_save.json"
 const STARTING_COINS := 50
 const MAX_HEALTH := 100
 const GIRLFRIEND_COOLDOWN_DAYS := 4
-const JAIL_DAYS := 7
+const JAIL_DAYS := 210 # Aproximadamente sete meses no calendário do jogo.
 
 var player_name := "Hyato Corvü"
 var player_age := 18
@@ -25,6 +25,7 @@ var is_in_jail := false
 var jail_days_remaining := 0
 var girlfriend_breakup_chance := 0.20
 var next_romance_day := 1
+var girlfriend_blocked_until_day := 1
 var last_hit_warning := {}
 var apples := 0
 var game_minutes_per_second := 1.0
@@ -105,6 +106,8 @@ func _enter_jail() -> void:
 		civil_status = "Solteiro"
 		relationship_changed.emit()
 		notification_requested.emit("Sua namorada terminou o relacionamento.")
+	elif girlfriend_id != "":
+		girlfriend_blocked_until_day = day + 7
 	jail_sequence_started.emit()
 	save_game()
 
@@ -124,7 +127,7 @@ func visit_girlfriend() -> String:
 		return "Você não está namorando ninguém."
 	if is_in_jail:
 		return "Você não pode visitá-la agora."
-	if day < next_romance_day:
+	if day < girlfriend_blocked_until_day:
 		return "Sua namorada está brava e triste com você, saia."
 	if health < 69:
 		health = MAX_HEALTH
@@ -174,6 +177,7 @@ func save_game() -> void:
 		"is_in_jail": is_in_jail,
 		"jail_days_remaining": jail_days_remaining,
 		"next_romance_day": next_romance_day,
+		"girlfriend_blocked_until_day": girlfriend_blocked_until_day,
 		"apples": apples
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -201,5 +205,6 @@ func load_game() -> void:
 	is_in_jail = bool(parsed.get("is_in_jail", is_in_jail))
 	jail_days_remaining = int(parsed.get("jail_days_remaining", jail_days_remaining))
 	next_romance_day = int(parsed.get("next_romance_day", next_romance_day))
+	girlfriend_blocked_until_day = int(parsed.get("girlfriend_blocked_until_day", girlfriend_blocked_until_day))
 	apples = int(parsed.get("apples", apples))
 	state_changed.emit()
