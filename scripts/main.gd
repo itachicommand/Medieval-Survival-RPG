@@ -16,7 +16,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	if elapsed >= 8.0 and not GameState.is_in_jail:
+	if elapsed >= 8.0:
 		elapsed = 0.0
 		GameState.advance_hour()
 
