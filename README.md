@@ -44,3 +44,13 @@ Abra no Godot 4.3 ou superior e execute `scenes/TitleScreen.tscn`.
 
 ## Limitações e próximos passos
 A arte de personagens/cenário ainda usa formas temporárias. Ainda faltam integração dos novos NPCs, sistema noturno funcional, spritesheets anime 2D, interiores, pathfinding, diálogos restantes, áudio e testes em Android.
+
+
+## Integração de sistemas especiais (28/11/2026)
+- Os seis NPCs especiais novos são instanciados no mundo, com horários de presença; a Princesa Abbe continua sendo instância única do sistema original.
+- Helga oferece faca por 77 moedas; o item fica no inventário e não é consumido ao usar a ação noturna.
+- Lina vende duas maçãs por 8 moedas; Marta aceita doações de 5 moedas e registra generosidade.
+- A ação Assassinar aparece à noite quando Hyato tem faca e está próximo de um morador comum elegível. Mortes são persistidas por ID e moradores mortos não reaparecem após recarregar.
+- Morwen aparece às 04:00 e petrifica Hyato por 20 segundos reais quando ele se aproxima. Edric abre uma abordagem com quatro respostas e suspeita variável.
+- Rumores de desaparecimento são emitidos na virada do dia; o jogo não revela automaticamente a identidade do responsável.
+- Estes sistemas foram gravados no repositório, mas ainda precisam ser executados no Godot para validação de runtime, colisões e balanceamento.
