@@ -5,7 +5,7 @@ RPG medieval de sobrevivência 2D animado, para Android em orientação horizont
 ## Protagonista
 - Hyato Corvü, 18 anos (idade fixa).
 - 50 moedas iniciais.
-- Mundo com NPCs reutilizando skins, relações, economia e consequências.
+- Mundo medieval gigante com **no mínimo 100 casas** (meta mínima, não limite), NPCs reutilizando skins, relações, economia e consequências.
 
 ## Estrutura atual
 - `project.godot`: configuração inicial Godot 4, landscape e renderer mobile.
@@ -22,7 +22,7 @@ RPG medieval de sobrevivência 2D animado, para Android em orientação horizont
 Abra esta pasta no Godot 4.x e execute o projeto. O protótipo atual contém a fundação de código e interface; mapa explorável, sprites, animações, controles touch, diálogos visuais e cenas ilustradas ainda serão construídos nas próximas etapas.
 
 ## Próximas etapas
-1. Mapa top-down, Hyato animado, colisões e controles mobile.
+1. Mapa top-down gigante com pelo menos 100 casas, dividido em regiões/setores para otimização mobile; Hyato animado, colisões e controles.
 2. NPCs no mundo, skins e cenas de beijo vinculadas à aparência selecionada.
 3. Relacionamentos e rotinas de NPCs.
 4. Tribunal, guardas e transição visual da prisão.
