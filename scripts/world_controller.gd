@@ -1,0 +1,74 @@
+extends Node2D
+const TILE := 64
+const NPC_SCENE := preload("res://scenes/NPC.tscn")
+var player: CharacterBody2D
+var npc_nodes: Array[Node] = []
+var unique_spawned := {}
+func _ready() -> void:
+	_build_world()
+	_spawn_player()
+	_spawn_villagers()
+	_spawn_princess_once()
+func _build_world() -> void:
+	var ground := ColorRect.new()
+	ground.color=Color("#718b55")
+	ground.position=Vector2.ZERO
+	ground.size=Vector2(24*TILE,20*TILE)
+	add_child(ground)
+	for i in range(120):
+		var col := i % 12
+		var row := int(i / 12)
+		var house := ColorRect.new()
+		house.name="House_%03d" % (i+1)
+		house.color=Color("#9b704b") if i%3 else Color("#b18a5b")
+		house.position=Vector2(40+col*118,70+row*112)
+		house.size=Vector2(54,42)
+		add_child(house)
+		var roof := ColorRect.new()
+		roof.color=Color("#593b32")
+		roof.position=house.position+Vector2(-5,-10)
+		roof.size=Vector2(64,14)
+		add_child(roof)
+	GameState.total_houses=120
+func _spawn_player() -> void:
+	player=CharacterBody2D.new()
+	player.name="HyatoCorvu"
+	player.position=Vector2(650,550)
+	var body:=ColorRect.new()
+	body.color=Color("#29334c")
+	body.position=Vector2(-12,-18)
+	body.size=Vector2(24,36)
+	player.add_child(body)
+	player.set_script(load("res://scripts/player_controller.gd"))
+	add_child(player)
+	var camera:=Camera2D.new()
+	camera.position_smoothing_enabled=true
+	camera.position_smoothing_speed=5.0
+	player.add_child(camera)
+	camera.make_current()
+func _spawn_villagers() -> void:
+	var names := ["Aveline","Breno","Celina","Dário","Elena","Fiora","Gael","Helena","Ivo","Júlia","Klaus","Lívia"]
+	var female_skins := ["village_woman_01","village_woman_02","merchant_woman_01","noble_woman_01"]
+	var male_skins := ["village_man_01","merchant_man_01"]
+	for i in range(24):
+		var actor=NPC_SCENE.instantiate()
+		var female := i%3 != 2
+		var skin:String=female_skins[randi_range(0,female_skins.size()-1)] if female else male_skins[randi_range(0,male_skins.size()-1)]
+		actor.configure("villager_%03d" % (i+1),names[i%names.size()]+" %d" % (i+1),skin,female)
+		actor.position=Vector2(170+(i%8)*150,150+int(i/8)*190)
+		add_child(actor)
+		npc_nodes.append(actor)
+func _spawn_princess_once() -> void:
+	if unique_spawned.has("princess_abbe"): return
+	var princess=NPC_SCENE.instantiate()
+	princess.configure("princess_abbe","Princesa Abbe","princess_abbe",true)
+	princess.position=Vector2(1900,420)
+	princess.set_meta("unique_character",true)
+	add_child(princess)
+	npc_nodes.append(princess)
+	unique_spawned["princess_abbe"]=princess
+func get_npc_count_by_skin(target_skin:String)->int:
+	var total:=0
+	for actor in npc_nodes:
+		if is_instance_valid(actor) and actor.skin_id==target_skin: total+=1
+	return total
