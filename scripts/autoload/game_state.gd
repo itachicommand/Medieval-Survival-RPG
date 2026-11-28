@@ -5,9 +5,11 @@ signal day_changed(day: int)
 signal jail_sequence_started
 signal relationship_changed
 signal betrayal_started(npc_name: String)
+
 const SAVE_PATH := "user://medieval_survival_save.json"
 const MAX_HEALTH := 100
 const JAIL_SENTENCE_DAYS := 210
+
 var player_name := "Hyato Corvü"
 var player_age := 18
 var coins := 50
@@ -33,6 +35,11 @@ var loan_npc_id := ""
 var loan_amount := 0
 var loan_due_day := -1
 var girlfriend_last_seen_day := 1
+var history_entries: Array[String] = []
+var player_world_position := Vector2(650, 550)
+var npc_snapshots: Dictionary = {}
+var dialogue_progress: Dictionary = {}
+var settings_snapshot: Dictionary = {}
 
 func _ready() -> void:
 	randomize()
@@ -88,6 +95,7 @@ func hit_npc(npc_id: String) -> void:
 		start_trial()
 	else:
 		notification_requested.emit("Os guardas já conhecem esse conflito.")
+	_changed()
 
 func start_trial() -> void:
 	if is_in_jail: return
@@ -104,6 +112,7 @@ func start_trial() -> void:
 		notification_requested.emit("TRIBUNAL: você recebeu uma chance e foi absolvido!")
 	else:
 		_enter_jail()
+	save_game()
 
 func _enter_jail() -> void:
 	is_in_jail = true
@@ -126,7 +135,7 @@ func complete_jail_sentence() -> void:
 	if not is_in_jail: return
 	is_in_jail = false
 	jail_days_remaining = 0
-	day += 210
+	day += JAIL_SENTENCE_DAYS
 	hour = 6
 	health = MAX_HEALTH
 	if girlfriend_id != "":
@@ -181,26 +190,110 @@ func betray_girlfriend(new_npc_id: String, new_npc_name: String) -> void:
 	notification_requested.emit("%s chamou você de tarado! %s descobriu e terminou. Espere 4 dias." % [new_npc_name, former_name])
 	_changed()
 
+func reset_new_game() -> void:
+	player_name = "Hyato Corvü"
+	player_age = 18
+	coins = 50
+	health = MAX_HEALTH
+	civil_status = "Solteiro"
+	girlfriend_id = ""
+	girlfriend_name = ""
+	day = 1
+	hour = 6
+	is_in_jail = false
+	jail_days_remaining = 0
+	next_romance_day = 1
+	girlfriend_blocked_until_day = 1
+	hit_counts.clear()
+	apples = 0
+	total_houses = 120
+	last_witch_rumor_day = -1000
+	court_trials_survived = 0
+	achievements.clear()
+	has_been_jailed = false
+	ring_owned = false
+	loan_npc_id = ""
+	loan_amount = 0
+	loan_due_day = -1
+	girlfriend_last_seen_day = 1
+	history_entries.clear()
+	player_world_position = Vector2(650, 550)
+	npc_snapshots.clear()
+	dialogue_progress.clear()
+	save_game()
+	state_changed.emit()
+
+func record_history(message: String) -> void:
+	history_entries.push_front(message)
+	if history_entries.size() > 100:
+		history_entries.resize(100)
+	save_game()
+
+func capture_world_state() -> void:
+	var player := get_tree().get_first_node_in_group("world_player")
+	if is_instance_valid(player):
+		player_world_position = player.global_position
+	var saved_npcs: Dictionary = {}
+	for actor in get_tree().get_nodes_in_group("persistent_npc"):
+		if not is_instance_valid(actor): continue
+		var id := str(actor.get("npc_id"))
+		if id.is_empty(): continue
+		saved_npcs[id] = {
+			"name": str(actor.get("npc_name")),
+			"skin_id": str(actor.get("skin_id")),
+			"is_female": bool(actor.get("is_female")),
+			"x": actor.global_position.x,
+			"y": actor.global_position.y
+		}
+	if not saved_npcs.is_empty():
+		npc_snapshots = saved_npcs
+
 func _changed() -> void:
 	state_changed.emit()
 	save_game()
 
 func save_game() -> void:
-	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day,"court_trials_survived":court_trials_survived,"achievements":achievements,"has_been_jailed":has_been_jailed,"ring_owned":ring_owned,"loan_npc_id":loan_npc_id,"loan_amount":loan_amount,"loan_due_day":loan_due_day,"girlfriend_last_seen_day":girlfriend_last_seen_day}
+	capture_world_state()
+	var data := {
+		"save_version": 2,
+		"player_name": player_name, "player_age": 18,
+		"coins": coins, "health": health, "civil_status": civil_status,
+		"girlfriend_id": girlfriend_id, "girlfriend_name": girlfriend_name,
+		"day": day, "hour": hour, "is_in_jail": is_in_jail,
+		"jail_days_remaining": jail_days_remaining, "next_romance_day": next_romance_day,
+		"girlfriend_blocked_until_day": girlfriend_blocked_until_day,
+		"apples": apples, "hit_counts": hit_counts, "last_witch_rumor_day": last_witch_rumor_day,
+		"court_trials_survived": court_trials_survived, "achievements": achievements,
+		"has_been_jailed": has_been_jailed, "ring_owned": ring_owned,
+		"loan_npc_id": loan_npc_id, "loan_amount": loan_amount, "loan_due_day": loan_due_day,
+		"girlfriend_last_seen_day": girlfriend_last_seen_day,
+		"history_entries": history_entries, "player_world_position": [player_world_position.x, player_world_position.y],
+		"npc_snapshots": npc_snapshots, "dialogue_progress": dialogue_progress,
+		"settings_snapshot": settings_snapshot
+	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file: file.store_string(JSON.stringify(data, "\t"))
+	if file:
+		file.store_string(JSON.stringify(data, "\t"))
+	else:
+		push_error("Falha ao salvar o jogo: " + SAVE_PATH)
 
 func load_game() -> void:
 	if not FileAccess.file_exists(SAVE_PATH): return
 	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null: return
+	if file == null:
+		push_error("Não foi possível abrir o arquivo de save.")
+		return
 	var parsed = JSON.parse_string(file.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY: return
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Save corrompido ou em formato inválido.")
+		return
+	player_name = str(parsed.get("player_name", player_name))
+	player_age = 18
 	coins = int(parsed.get("coins", coins))
 	health = clampi(int(parsed.get("health", health)), 0, MAX_HEALTH)
 	girlfriend_id = str(parsed.get("girlfriend_id", ""))
 	girlfriend_name = str(parsed.get("girlfriend_name", ""))
-	civil_status = "Namorando" if girlfriend_id != "" else "Solteiro"
+	civil_status = str(parsed.get("civil_status", "Namorando" if girlfriend_id != "" else "Solteiro"))
 	day = maxi(1, int(parsed.get("day", day)))
 	hour = clampi(int(parsed.get("hour", hour)), 0, 23)
 	is_in_jail = bool(parsed.get("is_in_jail", false))
@@ -218,5 +311,13 @@ func load_game() -> void:
 	loan_amount = int(parsed.get("loan_amount", 0))
 	loan_due_day = int(parsed.get("loan_due_day", -1))
 	girlfriend_last_seen_day = int(parsed.get("girlfriend_last_seen_day", day))
-	civil_status = str(parsed.get("civil_status", civil_status))
+	history_entries.clear()
+	for entry in parsed.get("history_entries", []):
+		history_entries.append(str(entry))
+	var pos: Array = parsed.get("player_world_position", [650.0, 550.0])
+	if pos.size() >= 2:
+		player_world_position = Vector2(float(pos[0]), float(pos[1]))
+	npc_snapshots = parsed.get("npc_snapshots", {})
+	dialogue_progress = parsed.get("dialogue_progress", {})
+	settings_snapshot = parsed.get("settings_snapshot", {})
 	state_changed.emit()
