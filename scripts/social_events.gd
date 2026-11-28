@@ -99,7 +99,7 @@ func check_duplicate_skins(npcs: Array) -> void:
 				return
 
 func recognize_ex_convict() -> void:
-	if GameState.has_been_jailed:
+	if GameState.has_been_jailed and randf() < 0.25:
 		gossip("Ó lá... é o ex-presidiário. Fica esperto, voltou da cadeia há pouco.")
 
 func unlock(key: String, title: String) -> void:
