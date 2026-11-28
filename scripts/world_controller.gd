@@ -234,3 +234,41 @@ func _spawn_special_npcs() -> void:
 		actor.position = Vector2(randf_range(1750.0, 2200.0), randf_range(900.0, 1180.0)) if data.id == "witch_morwen" else data.position
 		add_child(actor)
 		npc_nodes.append(actor)
+
+
+func replace_npc_after_death(dead_actor: Node) -> void:
+	if not is_instance_valid(dead_actor):
+		return
+	var player_position := player.global_position if is_instance_valid(player) else Vector2(768, 640)
+	var replacement_names := ["Alaric", "Bruna", "Cecília", "Dorian", "Eloise", "Fabian", "Giselle", "Henrik", "Irene", "Julian", "Katia", "Leopold", "Mireya", "Nestor", "Oriana", "Pavel", "Quint", "Rosalind", "Silas", "Talia"]
+	var female_skins := ["village_woman_01", "village_woman_02", "merchant_woman_01", "noble_woman_01"]
+	var male_skins := ["village_man_01", "merchant_man_01"]
+	var female := randf() < 0.67
+	var skin: String = female_skins[randi_range(0, female_skins.size() - 1)] if female else male_skins[randi_range(0, male_skins.size() - 1)]
+	var replacement_id := "replacement_%d_%d" % [GameState.day, randi()]
+	while GameState.dead_npc_ids.has(replacement_id) or GameState.npc_snapshots.has(replacement_id):
+		replacement_id = "replacement_%d_%d" % [GameState.day, randi()]
+	var spawn_position := _find_distant_spawn_position(player_position)
+	var replacement = NPC_SCENE.instantiate()
+	replacement.call("configure", replacement_id, replacement_names[randi_range(0, replacement_names.size() - 1)], skin, female)
+	replacement.position = spawn_position
+	add_child(replacement)
+	npc_nodes.append(replacement)
+	dead_actor.queue_free()
+	GameState.notification_requested.emit("A vila recebeu um novo morador, vindo de uma região distante.")
+	GameState.save_game()
+
+func _find_distant_spawn_position(player_position: Vector2) -> Vector2:
+	var candidate := Vector2.ZERO
+	for attempt in range(50):
+		candidate = Vector2(randf_range(80.0, 1450.0), randf_range(80.0, 1200.0))
+		if candidate.distance_to(player_position) < 650.0:
+			continue
+		var occupied := false
+		for actor in npc_nodes:
+			if is_instance_valid(actor) and actor.global_position.distance_to(candidate) < 90.0:
+				occupied = true
+				break
+		if not occupied:
+			return candidate
+	return Vector2(80.0, 80.0) if player_position.distance_to(Vector2(80.0, 80.0)) >= 650.0 else Vector2(1450.0, 1200.0)
