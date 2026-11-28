@@ -1,6 +1,7 @@
 extends Node
 class_name WitchRumorSystem
 signal rumor_started(victim: Dictionary, rumor_text: String)
+signal newspaper_ready(article: String)
 const SUSPECTS_PATH := "res://data/witch_suspects.json"
 const MIN_DAYS_BETWEEN_RUMORS := 18
 const DAILY_CHANCE := 0.02
@@ -26,5 +27,11 @@ func try_trigger_daily_rumor() -> void:
 	GameState.last_witch_rumor_day=GameState.day
 	var rumor_text := "Você ouviu um boato: %s, %d anos, foi acusada de bruxaria." % [victim.get("name","Uma mulher"),int(victim.get("age",18))]
 	rumor_started.emit(victim,rumor_text)
-	GameState.notification_requested.emit(rumor_text)
+	var outcome := "ela foi queimada...." if randf() < 0.5 else "ela foi acusada injustamente... era uma inocente, e ninguém sabia."
+	var article := "JORNAL DA VILA\\n%s, %d anos\\nAcusação: %s\\nDesfecho: %s" % [victim.get("name","Uma mulher"),int(victim.get("age",18)),rumor_text,outcome]
+	newspaper_ready.emit(article)
+	GameState.notification_requested.emit("A praça inteira está em pânico! Você ouviu o que disseram na praça?! Eu não saio de casa hoje nem a pau!")
+	GameState.notification_requested.emit(article)
+	var social = get_tree().get_first_node_in_group("social_system")
+	if social: social.record_action("witch")
 	GameState.save_game()
