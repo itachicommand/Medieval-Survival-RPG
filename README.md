@@ -2,43 +2,49 @@
 
 RPG medieval 2D top-down para Android, em orientação horizontal (landscape), desenvolvido em Godot 4.
 
-## Protagonista
+## Tela inicial
+- Menu inicial com fundo pixel-art medieval próprio, título, Novo Jogo, Continuar (quando existe save), Configurações, Créditos e Sair.
+- Configurações com volume geral, música, efeitos sonoros e tela cheia; preferências gravadas em `user://settings.cfg`.
+- Filtro nearest na arte de fundo para preservar os pixels.
+- O jogo inicia pela cena `scenes/TitleScreen.tscn`.
+
+## Protagonista e mundo
 - Hyato Corvü, 18 anos (idade fixa).
 - Começa com 50 moedas e 100 pontos de vida.
 - Relógio de 00 a 23; dormir avança para 06:00 do dia seguinte.
-- Salvamento local automático e manual.
-
-## Sistemas incluídos no protótipo atual
-- Mundo top-down gerado por código com 120 casas distribuídas em bairros.
-- Hyato controlável por WASD/setas e botões direcionais touch.
+- Mundo top-down gerado por código com 120 marcadores de casas distribuídas em bairros.
+- Hyato controlável por WASD/setas e joystick virtual touch.
 - NPCs com identificadores próprios e catálogo de skins reutilizáveis.
-- Princesa Abbe é personagem única, fora do sorteio comum; instância identificada por princess_abbe.
+- Princesa Abbe é personagem única, fora do sorteio comum; instância identificada por `princess_abbe`.
+
+## Sistemas implementados no protótipo
 - Interações por proximidade: conversar, beijar, iniciar namoro, agredir e visitar a Girlfriend.
-- O evento de beijo transmite o ID e a skin exata da NPC para o ponto de conexão da arte.
 - Uma única Girlfriend oficial, término por traição, aparição visual da ex e espera de 4 dias.
 - Visita carinhosa e cura completa se a vida estiver abaixo de 69; bloqueio de visita por 7 dias após a libertação.
 - Primeiro golpe gera aviso; segundo golpe contra a mesma pessoa chama guardas e inicia julgamento.
-- Tribunal com 70% de absolvição e 30% de condenação; prisão, tela escura e retorno após 7 meses.
-- Chance de 20% de término durante a condenação.
-- Compra de maçãs por 5 moedas e revenda por 5, 10, 40 ou 99, com reações dos compradores.
+- Tribunal com 70% de absolvição e 30% de condenação; prisão e retorno após 7 meses.
+- Compra e venda de maçãs com reações dos compradores.
 - Boato raro de bruxaria com chance diária de 2%, intervalo mínimo de 18 dias e lista de 199 mulheres.
-- HUD compacto com botão de três pontos no canto; Status, Histórico, Inventário e Ações ficam dentro do menu.\n- Histórico registra as notificações recentes; inventário mostra maçãs, moedas e aliança.\n- Botões com bordas, paleta medieval, estados hover/pressionado e animação de clique.
+- Fofoqueiro, empréstimos, aliança, ciúmes, folgas da namorada, conquistas e dano.
+- Conversas com quatro categorias de resposta e banco de falas previamente escritas, sem geração por IA.
 
-## Novas mecânicas sociais e eventos (implementação inicial)\n- Fofoqueiro da praça comenta beijos, tribunal e venda de maçã a 99 moedas.\n- Tribunal com juiz dramático, defensor improvisado e testemunha distraída, sem alterar os 70% de absolvição / 30% de condenação.\n- Empréstimos de 10 ou 20 moedas com vencimento no dia seguinte e calote permanente.\n- Reconhecimento de Hyato como ex-presidiário após o retorno da prisão.\n- Pedido de namoro com reação variável: aceitar, fazer charme ou recusar; continua existindo apenas uma Girlfriend oficial.\n- Ícone de ciúme quando Hyato se aproxima de outra mulher; folga aleatória da Girlfriend e reclamação após vários dias sem visita.\n- Aliança que altera o status civil para Casado.\n- Dano por pancada/queda via sistema de dano, HUD de vida em estrelas e aviso visual textual em vida crítica.\n- Jornal do caso de bruxaria com nome, idade, acusação e desfecho narrativo aleatório; multidão reage ao boato.\n- Piada de skins duplicadas com 15% de chance e conquistas persistentes por marcos.\n\n- NPCs agora caminham de forma simples pela vila, retornam à sua área de origem e têm colisão física.\n- A interação de beijo abre uma cena ilustrada exclusiva conforme a skin da NPC, incluindo uma arte própria para a Princesa Abbe.\n- Árvores visíveis possuem colisões físicas, assim como as casas, impedindo Hyato de atravessá-las.\n- Moradores podem pedir empréstimos espontaneamente (12% ao conversar, se não houver outro empréstimo ativo); reconhecimento de ex-presidiário também é probabilístico.\n- Casas geradas possuem colisões físicas; armadilhas no mapa causam dano ao Hyato.\n- Vida crítica recebe alerta vermelho na tela e o caso de bruxaria abre um jornal em painel próprio.\n\n## Executar
-Abra o projeto no Godot 4.3 ou superior e execute scenes/Main.tscn.
+## Salvamento e carregamento
+- Arquivo principal: `user://medieval_survival_save.json` (armazenamento local privado do aplicativo).
+- Salvamento automático durante o avanço do relógio, em alterações de estado e ao fechar/minimizar/suspender o aplicativo.
+- Salvamento manual disponível no menu do jogo.
+- São persistidos: moedas, vida, estado civil, namorada e identificador, dia/hora, prisão e prazo, espera de romance, bloqueio de visitas, maçãs, agressões por NPC, último rumor, julgamentos, conquistas, histórico recente, aliança, empréstimo, posição de Hyato, posição/nome/skin/gênero dos NPCs presentes e progresso de conversas por NPC.
+- Configurações de áudio e tela são salvas separadamente em `user://settings.cfg`.
+- A tela inicial oferece Continuar quando encontra um arquivo de save.
+- O botão Novo Jogo reinicia os dados do jogador e substitui o save anterior.
 
-## Importante: estado do desenvolvimento
-Esta é uma base jogável/protótipo de sistemas. O cenário, casas e personagens ainda usam formas e cores temporárias. Ainda faltam arte final anime 2D, spritesheets e animações reais, ilustrações de beijo por skin, colisões e interiores das casas, pathfinding/rotinas completas de NPCs, diálogos ramificados, economia com compradores posicionados no mundo, tribunal ilustrado com elenco, áudio, otimização e testes em aparelhos Android. O mapa atual contém 120 marcadores de casas, não 120 interiores construídos.
+## Diálogos: meta atual
+A meta de projeto foi atualizada para **5.000 falas roteirizadas**. O banco atualmente existente no repositório ainda contém 2.000 falas; completar e revisar as 3.000 restantes é trabalho pendente. Nenhuma fala é gerada por IA durante o jogo.
 
+## Executar
+Abra o projeto no Godot 4.3 ou superior e execute `scenes/TitleScreen.tscn`.
 
-## Interação e conversas
-- Os botões de interação Conversar e Beijar só aparecem quando Hyato está perto de um NPC.
-- Conversar abre uma janela de diálogo com categorias Negativa, Neutra, Positiva e Acusa; cada categoria oferece quatro respostas selecionáveis.
-- Acusações de bruxaria geram uma reação desesperada; acusar de roubo encerra a conversa com uma reação hostil.
-- O sistema suporta até 2.000 trocas por conversa. As falas atuais são ramificações pré-escritas e selecionadas por categoria/humor, não geração por IA em tempo real.
-- O controle direcional foi substituído por um analógico virtual desenhado com 50% de opacidade.
-
-
-## Banco de diálogos roteirizados
-
-O jogo possui **2.000 falas fixas**, armazenadas em `data/dialogue_bank.json`: 500 neutras, 500 positivas, 500 negativas e 500 respostas a acusações. O sistema escolhe as falas diretamente desse banco; **não usa inteligência artificial, API ou geração automática durante o jogo**. As acusações específicas de bruxaria e roubo têm respostas próprias. Cada conversa aceita até 2.000 interações.
+## Limitações conhecidas do protótipo
+- Arte dos personagens e do cenário de jogo ainda usa formas temporárias; o fundo pixel-art da tela inicial já foi adicionado.
+- As 120 casas são marcadores no mapa, não 120 interiores completos.
+- Ainda faltam arte final anime 2D, spritesheets e animações reais, interiores, pathfinding/rotinas completas, conteúdo completo dos 5.000 diálogos, áudio e testes em aparelhos Android.
+- O salvamento persiste o estado listado acima; estados transitórios de animação, posição exata de efeitos/partículas e objetos temporários de cenas não são persistidos.
