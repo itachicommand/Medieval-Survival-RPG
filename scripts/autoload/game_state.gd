@@ -159,6 +159,7 @@ func start_relationship(npc_id: String, npc_name: String) -> bool:
 		return false
 	girlfriend_id = npc_id
 	girlfriend_name = npc_name
+	girlfriend_last_seen_day = day
 	civil_status = "Namorando"
 	relationship_changed.emit()
 	notification_requested.emit("%s agora é sua Girlfriend!" % npc_name)
