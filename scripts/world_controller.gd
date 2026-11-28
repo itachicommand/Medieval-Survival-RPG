@@ -17,13 +17,13 @@ func _build_world() -> void:
 	ground.position=Vector2.ZERO
 	ground.size=Vector2(24*TILE,20*TILE)
 	add_child(ground)
-	for i in range(120):
-		var col := i % 12
-		var row := int(i / 12)
+	for i in range(200):
+		var col := i % 16
+		var row := int(i / 16)
 		var house := ColorRect.new()
 		house.name="House_%03d" % (i+1)
 		house.color=Color("#9b704b") if i%3 else Color("#b18a5b")
-		house.position=Vector2(40+col*118,70+row*112)
+		house.position=Vector2(40+col*90,70+row*90)
 		house.size=Vector2(54,42)
 		add_child(house)
 		var obstacle := StaticBody2D.new()
@@ -40,7 +40,7 @@ func _build_world() -> void:
 		roof.position=house.position+Vector2(-5,-10)
 		roof.size=Vector2(64,14)
 		add_child(roof)
-	GameState.total_houses=120
+	GameState.total_houses=200
 func _spawn_player() -> void:
 	player=CharacterBody2D.new()
 	player.name="HyatoCorvu"
