@@ -40,6 +40,8 @@ var player_world_position := Vector2(650, 550)
 var npc_snapshots: Dictionary = {}
 var dialogue_progress: Dictionary = {}
 var settings_snapshot: Dictionary = {}
+var girlfriend_day_off := false
+var married := false
 
 func _ready() -> void:
 	randomize()
@@ -220,6 +222,8 @@ func reset_new_game() -> void:
 	player_world_position = Vector2(650, 550)
 	npc_snapshots.clear()
 	dialogue_progress.clear()
+	girlfriend_day_off = false
+	married = false
 	save_game()
 	state_changed.emit()
 
@@ -269,7 +273,7 @@ func save_game() -> void:
 		"girlfriend_last_seen_day": girlfriend_last_seen_day,
 		"history_entries": history_entries, "player_world_position": [player_world_position.x, player_world_position.y],
 		"npc_snapshots": npc_snapshots, "dialogue_progress": dialogue_progress,
-		"settings_snapshot": settings_snapshot
+		"settings_snapshot": settings_snapshot, "girlfriend_day_off": girlfriend_day_off, "married": married
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -320,4 +324,6 @@ func load_game() -> void:
 	npc_snapshots = parsed.get("npc_snapshots", {})
 	dialogue_progress = parsed.get("dialogue_progress", {})
 	settings_snapshot = parsed.get("settings_snapshot", {})
+	girlfriend_day_off = bool(parsed.get("girlfriend_day_off", false))
+	married = bool(parsed.get("married", civil_status == "Casado"))
 	state_changed.emit()
