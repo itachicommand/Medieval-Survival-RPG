@@ -312,6 +312,8 @@ func _show_menu_tab(tab:String)->void:
 			_button(menu_content,"Comer uma maçã",func(): GameState.eat_apple(); _show_menu_tab("Inventário"))
 			_button(menu_content,"Beber água",func(): GameState.drink_water(); _show_menu_tab("Inventário"))
 			_add_menu_line("🔪 Facas: %d" % int(GameState.inventory.get("knife", 0)))
+			_add_menu_line("🎁 Doações feitas a Marta: %d" % GameState.marta_generosity)
+			_add_menu_line("👁 Suspeita do guarda: %d%%" % GameState.guard_suspicion)
 			_add_menu_line("💰 Moedas: %d" % GameState.coins)
 			_add_menu_line("💍 Aliança: %s" % ("Sim" if GameState.ring_owned else "Não"))
 		"Ações":
