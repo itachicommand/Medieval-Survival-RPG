@@ -14,20 +14,25 @@ var jail_overlay:ColorRect
 var social_system
 var girlfriend_icon:Label
 var duplicate_elapsed := 0.0
+var health_warning: ColorRect
+var witch_system
+var newspaper_panel: PanelContainer
 func _ready()->void:
 	_setup_input()
 	_build_ui()
 	world_view=Node2D.new()
 	world_view.set_script(WORLD_SCRIPT)
 	add_child(world_view)
+	move_child(world_view, 1)
 	trade_system=TRADE_SCRIPT.new()
 	add_child(trade_system)
 	trade_system.trade_message.connect(_show_message)
 	social_system=SOCIAL_SCRIPT.new()
 	add_child(social_system)
 	social_system.girlfriend_icon_changed.connect(_set_girlfriend_icon)
-	var witch=WITCH_SCRIPT.new()
-	add_child(witch)
+	witch_system=WITCH_SCRIPT.new()
+	add_child(witch_system)
+	witch_system.newspaper_ready.connect(_show_newspaper)
 	GameState.state_changed.connect(_refresh)
 	GameState.notification_requested.connect(_show_message)
 	GameState.jail_sequence_started.connect(_show_jail_scene)
@@ -70,6 +75,11 @@ func _build_ui()->void:
 	girlfriend_icon.position=Vector2(650,12)
 	girlfriend_icon.visible=false
 	add_child(girlfriend_icon)
+	health_warning=ColorRect.new()
+	health_warning.color=Color(0.9,0.05,0.05,0.0)
+	health_warning.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	health_warning.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(health_warning)
 	message_label=Label.new()
 	message_label.anchor_left=0.18
 	message_label.anchor_right=0.82
@@ -145,8 +155,12 @@ func _refresh()->void:
 	clock_label.text="Dia %d | %02d:00 | %s" % [GameState.day,GameState.hour,period]
 	var stars := int(ceil(float(GameState.health) / 10.0))
 	status_label.text="Hyato Corvü, 18 | Vida %s☆ | $%d | Maçãs %d | %s" % ["★".repeat(stars),GameState.coins,GameState.apples,GameState.civil_status]
-	if GameState.health <= 25: status_label.add_theme_color_override("font_color",Color("#ff5555"))
-	else: status_label.remove_theme_color_override("font_color")
+	if GameState.health <= 25:
+		status_label.add_theme_color_override("font_color",Color("#ff5555"))
+		health_warning.color=Color(0.9,0.02,0.02,0.18)
+	else:
+		status_label.remove_theme_color_override("font_color")
+		health_warning.color=Color(0.9,0.02,0.02,0.0)
 func _show_message(text:String)->void:
 	if is_instance_valid(message_label):message_label.text=text
 	_refresh()
@@ -193,3 +207,34 @@ func _add_touch_direction(label_text:String, action:String, point:Vector2)->void
 	button.button_down.connect(func():Input.action_press(action))
 	button.button_up.connect(func():Input.action_release(action))
 	add_child(button)
+
+func _show_newspaper(article: String) -> void:
+	if is_instance_valid(newspaper_panel):
+		newspaper_panel.queue_free()
+	newspaper_panel = PanelContainer.new()
+	newspaper_panel.set_anchors_preset(Control.PRESET_CENTER)
+	newspaper_panel.position = Vector2(-220,-150)
+	newspaper_panel.custom_minimum_size = Vector2(440,300)
+	newspaper_panel.z_index = 30
+	add_child(newspaper_panel)
+	var layout := VBoxContainer.new()
+	newspaper_panel.add_child(layout)
+	var headline := Label.new()
+	headline.text = "📰 GAZETA DA VILA"
+	headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	headline.add_theme_font_size_override("font_size",24)
+	layout.add_child(headline)
+	var portrait := ColorRect.new()
+	portrait.color = Color("#77645b")
+	portrait.custom_minimum_size = Vector2(90,90)
+	portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	layout.add_child(portrait)
+	var story := Label.new()
+	story.text = article
+	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(story)
+	var close := Button.new()
+	close.text = "Fechar jornal"
+	close.pressed.connect(func(): newspaper_panel.queue_free())
+	layout.add_child(close)
