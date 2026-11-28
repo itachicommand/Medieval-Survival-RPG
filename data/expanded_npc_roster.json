@@ -1,12 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Elenco expandido de NPCs nomeados para Medieval Survival RPG. IDs são estáveis; personagens especiais não entram no sorteio de skins comuns.",
-  "excluded_roles": [
-    "curandeira",
-    "bebado",
-    "vampira",
-    "vendedor_ambulante"
-  ],
+  "description": "Elenco especial aprovado para Medieval Survival RPG. Somente os seis NPCs listados abaixo são adicionados como personagens especiais; moradores comuns e Princesa Abbe permanecem no sistema existente.",
   "characters": [
     {
       "id": "beggar_marta",
@@ -43,23 +37,6 @@
       "unique": true
     },
     {
-      "id": "merchant_elias",
-      "name": "Elias",
-      "role": "mercador",
-      "gender": "male",
-      "skin_id": "merchant_man_01",
-      "spawn": {
-        "district": "mercado",
-        "schedule": "07-19"
-      },
-      "behavior": [
-        "comprar_vender",
-        "variar_precos",
-        "reagir_a_eventos"
-      ],
-      "unique": true
-    },
-    {
       "id": "blacksmith_helga",
       "name": "Helga",
       "role": "ferreira",
@@ -70,27 +47,20 @@
         "schedule": "08-18"
       },
       "behavior": [
-        "reparar_equipamentos",
+        "vender_faca_por_77_moedas",
         "vender_ferramentas",
         "comentar_materiais"
       ],
-      "unique": true
-    },
-    {
-      "id": "knight_serena",
-      "name": "Serena",
-      "role": "cavaleira",
-      "gender": "female",
-      "skin_id": "noble_woman_01",
-      "spawn": {
-        "district": "castelo",
-        "schedule": "06-22"
+      "shop": {
+        "items": [
+          {
+            "id": "knife",
+            "name": "Faca",
+            "price": 77,
+            "currency": "moedas"
+          }
+        ]
       },
-      "behavior": [
-        "patrulhar",
-        "abordar_suspeitos",
-        "proteger_cidadaos"
-      ],
       "unique": true
     },
     {
@@ -146,74 +116,6 @@
         "frequentar_castelo",
         "participar_eventos",
         "espalhar_rumores"
-      ],
-      "unique": true
-    },
-    {
-      "id": "woodcutter_rolf",
-      "name": "Rolf",
-      "role": "lenhador",
-      "gender": "male",
-      "skin_id": "village_man_01",
-      "spawn": {
-        "district": "floresta",
-        "schedule": "06-17"
-      },
-      "behavior": [
-        "cortar_madeira",
-        "transportar_recursos",
-        "avisar_perigos"
-      ],
-      "unique": true
-    },
-    {
-      "id": "farmer_tomas",
-      "name": "Tomás",
-      "role": "agricultor",
-      "gender": "male",
-      "skin_id": "village_man_01",
-      "spawn": {
-        "district": "campos",
-        "schedule": "06-18"
-      },
-      "behavior": [
-        "plantar_colher",
-        "vender_alimentos",
-        "conversar_com_lina"
-      ],
-      "unique": true
-    },
-    {
-      "id": "scribe_amelia",
-      "name": "Amélia",
-      "role": "escrivã",
-      "gender": "female",
-      "skin_id": "village_woman_01",
-      "spawn": {
-        "district": "prefeitura",
-        "schedule": "08-17"
-      },
-      "behavior": [
-        "registrar_ocorrencias",
-        "publicar_avisos",
-        "comentar_investigacoes"
-      ],
-      "unique": true
-    },
-    {
-      "id": "stable_master_darian",
-      "name": "Darian",
-      "role": "tratador_de_cavalos",
-      "gender": "male",
-      "skin_id": "village_man_01",
-      "spawn": {
-        "district": "estabulos",
-        "schedule": "06-19"
-      },
-      "behavior": [
-        "cuidar_cavalos",
-        "oferecer_missoes",
-        "reagir_a_eventos"
       ],
       "unique": true
     }
