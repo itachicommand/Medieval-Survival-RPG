@@ -35,6 +35,7 @@ var sleep_button: Button
 var near_home := false
 var shop_button: Button
 var assassinate_button: Button
+var donate_button: Button
 func _ready()->void:
 	history_entries = GameState.history_entries.duplicate()
 	_setup_input()
@@ -159,8 +160,8 @@ func _build_ui()->void:
 	interaction_bar.anchor_right=0.5
 	interaction_bar.anchor_top=1.0
 	interaction_bar.anchor_bottom=1.0
-	interaction_bar.offset_left=-250
-	interaction_bar.offset_right=250
+	interaction_bar.offset_left=-300
+	interaction_bar.offset_right=300
 	interaction_bar.offset_top=-62
 	interaction_bar.offset_bottom=-8
 	interaction_bar.add_theme_constant_override("separation",10)
@@ -169,8 +170,10 @@ func _build_ui()->void:
 	_button(interaction_bar,"Beijar",func():_interact("kiss"))
 	shop_button = _button(interaction_bar,"Comprar",func():_interact("shop"))
 	assassinate_button = _button(interaction_bar,"Assassinar",func():_interact("assassinate"))
+	donate_button = _button(interaction_bar,"Doar 5",func():_interact("donate"))
 	shop_button.visible = false
 	assassinate_button.visible = false
+	donate_button.visible = false
 	interaction_bar.visible=false
 	sleep_button = Button.new()
 	sleep_button.text = "Entrar e dormir"
@@ -363,7 +366,7 @@ func _update_nearby()->void:
 		sleep_button.visible = near_home and GameState.hour >= 20 and not GameState.is_sleeping
 	var near_woman := false
 	for actor in world_view.get("npc_nodes"):
-		if not is_instance_valid(actor):continue
+		if not is_instance_valid(actor) or not actor.visible:continue
 		if actor.get("is_female") and actor.get("npc_id") != GameState.girlfriend_id and world_view.player.global_position.distance_to(actor.global_position) < 115.0:
 			near_woman = true
 		var d:float=world_view.player.global_position.distance_to(actor.global_position)
@@ -372,7 +375,10 @@ func _update_nearby()->void:
 			nearby_npc=actor
 	interaction_bar.visible=is_instance_valid(nearby_npc) and not active_conversation
 	if is_instance_valid(shop_button):
-		shop_button.visible = is_instance_valid(nearby_npc) and str(nearby_npc.get_meta("special_role", "")) == "blacksmith"
+		var nearby_role := str(nearby_npc.get_meta("special_role", "")) if is_instance_valid(nearby_npc) else ""
+		shop_button.visible = nearby_role == "blacksmith" or nearby_role == "farmer"
+	if is_instance_valid(donate_button):
+		donate_button.visible = is_instance_valid(nearby_npc) and str(nearby_npc.get_meta("special_role", "")) == "beggar"
 	if is_instance_valid(assassinate_button):
 		var target_is_unique := is_instance_valid(nearby_npc) and bool(nearby_npc.get_meta("unique_character", false))
 		var is_night := GameState.hour >= 20 or GameState.hour <= 4
@@ -388,8 +394,14 @@ func _interact(action:String)->void:
 	if not is_instance_valid(nearby_npc):
 		return
 	if action == "shop":
-		if str(nearby_npc.get_meta("special_role", "")) == "blacksmith":
+		var role := str(nearby_npc.get_meta("special_role", ""))
+		if role == "blacksmith":
 			GameState.buy_knife()
+		elif role == "farmer":
+			GameState.buy_harvest()
+		return
+	if action == "donate":
+		GameState.donate_to_marta()
 		return
 	if action == "assassinate":
 		if GameState.assassinate_npc(str(nearby_npc.get("npc_id")), str(nearby_npc.get("npc_name"))):
@@ -732,3 +744,40 @@ func show_kiss_scene(skin_id: String) -> void:
 	_style_button(close)
 	close.pressed.connect(func(): overlay.queue_free())
 	layout.add_child(close)
+
+
+func start_guard_interrogation() -> void:
+	if is_instance_valid(conversation_panel):
+		conversation_panel.queue_free()
+	active_conversation = true
+	interaction_bar.visible = false
+	conversation_panel = PanelContainer.new()
+	conversation_panel.anchor_left = 0.5
+	conversation_panel.anchor_right = 0.5
+	conversation_panel.anchor_top = 0.5
+	conversation_panel.anchor_bottom = 0.5
+	conversation_panel.offset_left = -250
+	conversation_panel.offset_right = 250
+	conversation_panel.offset_top = -170
+	conversation_panel.offset_bottom = 170
+	conversation_panel.z_index = 45
+	conversation_panel.add_theme_stylebox_override("panel", _panel_style(Color("#18231f"), Color("#d0a85e"), 3, 18))
+	add_child(conversation_panel)
+	var layout := VBoxContainer.new()
+	conversation_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "EDRIC, O GUARDA: ONDE VOCÊ ESTEVE?"
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(heading)
+	var answers := [
+		"Não é da sua conta. Estive sozinho.",
+		"Fui para casa e dormi.",
+		"Estava na praça... ou talvez no mercado.",
+		"Não vi nada e não sei de nada."
+	]
+	for index in range(answers.size()):
+		var answer_index := index
+		_button(layout, answers[index], func():
+			GameState.respond_to_guard(answer_index)
+			_end_conversation()
+		)
