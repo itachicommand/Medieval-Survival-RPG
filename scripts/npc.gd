@@ -20,10 +20,11 @@ func configure(id: String, display_name: String, appearance_id: String, female: 
 
 func _ready() -> void:
 	add_to_group("persistent_npc")
+	var spawn_home_position := position
 	var saved: Dictionary = GameState.npc_snapshots.get(npc_id, {})
 	if not saved.is_empty():
 		position = Vector2(float(saved.get("x", position.x)), float(saved.get("y", position.y)))
-	home_position = position
+	home_position = spawn_home_position
 	_choose_routine_target(true)
 	var body := ColorRect.new()
 	body.color = Color("#b8b9c8") if is_female else Color("#a17b55")
