@@ -84,6 +84,8 @@ func _spawn_villagers() -> void:
 		var female := i % 3 != 2
 		var skin: String = female_skins[randi_range(0, female_skins.size() - 1)] if female else male_skins[randi_range(0, male_skins.size() - 1)]
 		var npc_id := "villager_%03d" % (i + 1)
+		if GameState.dead_npc_ids.has(npc_id):
+			continue
 		var display_name: String = names[i]
 		var saved: Dictionary = GameState.npc_snapshots.get(npc_id, {})
 		if not saved.is_empty():
