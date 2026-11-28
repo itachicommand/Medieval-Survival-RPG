@@ -103,6 +103,13 @@ func _process(delta: float) -> void:
 			var player := get_tree().get_first_node_in_group("world_player")
 			if is_instance_valid(player) and player.global_position.distance_to(global_position) <= 95.0:
 				GameState.start_petrification()
+		if role == "guard" and should_be_visible:
+			wander_timer -= delta
+			if wander_timer <= 0.0:
+				wander_target = home_position + Vector2(randf_range(-150.0, 150.0), randf_range(-110.0, 110.0))
+				wander_timer = randf_range(3.0, 6.0)
+			global_position = global_position.move_toward(wander_target, move_speed * delta)
+			return
 	if GameState.is_in_jail or GameState.is_sleeping or GameState.is_petrified:
 		return
 	var phase := _get_routine_phase()
