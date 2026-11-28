@@ -54,6 +54,7 @@ var is_petrified := false
 var petrification_seconds_left := 0.0
 var night_swoon_prevented_day := -1
 var marta_generosity := 0
+var is_inside_house := false
 
 func _ready() -> void:
 	randomize()
@@ -361,6 +362,7 @@ func reset_new_game() -> void:
 	petrification_seconds_left = 0.0
 	night_swoon_prevented_day = -1
 	marta_generosity = 0
+	is_inside_house = false
 	save_game()
 	state_changed.emit()
 
@@ -481,4 +483,5 @@ func load_game() -> void:
 	marta_generosity = int(parsed.get("marta_generosity", 0))
 	is_petrified = false
 	petrification_seconds_left = 0.0
+	is_inside_house = false
 	state_changed.emit()
