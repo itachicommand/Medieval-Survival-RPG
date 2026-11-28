@@ -252,3 +252,37 @@ func _show_newspaper(article: String) -> void:
 	close.text = "Fechar jornal"
 	close.pressed.connect(func(): newspaper_panel.queue_free())
 	layout.add_child(close)
+
+func show_kiss_scene(skin_id: String) -> void:
+	var overlay := ColorRect.new()
+	overlay.color = Color(0.04,0.03,0.08,0.97)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.z_index = 40
+	add_child(overlay)
+	var layout := VBoxContainer.new()
+	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layout.add_theme_constant_override("separation", 10)
+	overlay.add_child(layout)
+	var title := Label.new()
+	title.text = "HYATO CORVÜ ♥ BEIJO"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	layout.add_child(title)
+	var art := TextureRect.new()
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var safe_skin := skin_id if skin_id in ["village_woman_01","village_woman_02","merchant_woman_01","noble_woman_01","guard_woman_01","traveler_woman_01","princess_abbe"] else "village_woman_01"
+	var art_path := "res://assets/kiss_scenes/%s.svg" % safe_skin
+	if ResourceLoader.exists(art_path):
+		art.texture = load(art_path)
+	layout.add_child(art)
+	var caption := Label.new()
+	caption.text = "Cena exclusiva da personagem: " + safe_skin
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(caption)
+	var close := Button.new()
+	close.text = "Continuar"
+	close.pressed.connect(func(): overlay.queue_free())
+	layout.add_child(close)
