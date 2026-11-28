@@ -25,6 +25,7 @@ var hit_counts: Dictionary = {}
 var apples := 0
 var total_houses := 120
 var last_witch_rumor_day := -1000
+var court_trials_survived := 0
 
 func _ready() -> void:
 	randomize()
@@ -83,9 +84,17 @@ func hit_npc(npc_id: String) -> void:
 
 func start_trial() -> void:
 	if is_in_jail: return
-	notification_requested.emit("O tribunal está reunido para julgar Hyato...")
+	notification_requested.emit("JUIZ: SILÊNCIO NA CORTE! O destino deste homem pende por um fio... ou por uma martelada!")
+	notification_requested.emit("DEFENSOR IMPROVISADO: Meritíssimo, ele só bateu porque a mão escorregou... três vezes!")
+	if randf() < 0.35:
+		notification_requested.emit("TESTEMUNHA: Eu vi tudo às 3 da tarde! (A testemunha claramente não sabe que já era noite.)")
+	else:
+		notification_requested.emit("TESTEMUNHA: Ele estava de armadura dourada! (Hyato está com sua roupa normal.)")
 	if randf() < 0.70:
+		court_trials_survived += 1
 		notification_requested.emit("TRIBUNAL: você recebeu uma chance e foi absolvido!")
+		var social = get_tree().get_first_node_in_group("social_system")
+		if social: social.record_action("court")
 	else:
 		_enter_jail()
 
@@ -168,7 +177,7 @@ func _changed() -> void:
 	save_game()
 
 func save_game() -> void:
-	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day}
+	var data := {"player_name":player_name,"player_age":18,"coins":coins,"health":health,"civil_status":civil_status,"girlfriend_id":girlfriend_id,"girlfriend_name":girlfriend_name,"day":day,"hour":hour,"is_in_jail":is_in_jail,"jail_days_remaining":jail_days_remaining,"next_romance_day":next_romance_day,"girlfriend_blocked_until_day":girlfriend_blocked_until_day,"apples":apples,"hit_counts":hit_counts,"last_witch_rumor_day":last_witch_rumor_day,"court_trials_survived":court_trials_survived}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(data, "\t"))
 
@@ -192,4 +201,5 @@ func load_game() -> void:
 	apples = int(parsed.get("apples", 0))
 	hit_counts = parsed.get("hit_counts", {})
 	last_witch_rumor_day = int(parsed.get("last_witch_rumor_day", -1000))
+	court_trials_survived = int(parsed.get("court_trials_survived", 0))
 	state_changed.emit()
