@@ -38,7 +38,7 @@ RPG medieval gigante, 2D top-down animado, para Android em landscape. Mapa com p
 - Um NPC conta o boato; vítima sorteada de lista fixa com exatamente 199 mulheres, nome e idade.
 - A acusação é rumor narrativo, não confirmação de culpa.
 
-## Arquitetura e produção
+## Mecânicas sociais adicionais aprovadas\n- Fofoqueiro comenta ações recentes do protagonista.\n- Tribunal mantém 70/30, com juiz dramático, defensor improvisado e testemunha distraída antes do resultado.\n- Empréstimos de 10/20 moedas vencem no dia seguinte e viram calote permanente.\n- NPCs reconhecem Hyato como ex-presidiário somente após uma prisão real.\n- Pedido de namoro tem reação variável, preservando uma única Girlfriend oficial.\n- Ciúme aparece como ícone ao se aproximar de outra mulher; Girlfriend pode tirar folga e reclamar após três dias sem contato.\n- Aliança rara pode ser encontrada com 3% de chance por dia; ao usá-la com a Girlfriend, status muda para Casado.\n- Sistema de dano reduz vida; HUD mostra vida em estrelas e destaca nível crítico.\n- Juízo de bruxaria gera jornal com vítima, idade, acusação e desfecho narrativo, além de reação coletiva da vila.\n- Skins repetidas próximas podem gerar piada com 15% de chance; conquistas ficam salvas.\n\n## Arquitetura e produção
 - Godot 4, orientação horizontal, renderizador mobile GL Compatibility.
 - Sistemas separados: estado/salvamento, mundo, jogador, NPC, interações, comércio e rumores.
 - Próximas etapas: spritesheets anime 2D, animações, arte de beijo para cada skin, colisões e interiores das casas, rotinas e pathfinding, diálogos ramificados, tribunal ilustrado, áudio, otimização e testes Android.
