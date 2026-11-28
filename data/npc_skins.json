@@ -1,0 +1,45 @@
+{
+  "description": "Catálogo inicial de skins reutilizáveis para NPCs.",
+  "skins": [
+    {
+      "id": "village_woman_01",
+      "label": "Moradora camponesa",
+      "atlas_key": "woman_01"
+    },
+    {
+      "id": "village_woman_02",
+      "label": "Moradora de vestido azul",
+      "atlas_key": "woman_02"
+    },
+    {
+      "id": "merchant_woman_01",
+      "label": "Comerciante",
+      "atlas_key": "woman_03"
+    },
+    {
+      "id": "noble_woman_01",
+      "label": "Nobre",
+      "atlas_key": "woman_04"
+    },
+    {
+      "id": "guard_woman_01",
+      "label": "Guarda",
+      "atlas_key": "woman_05"
+    },
+    {
+      "id": "traveler_woman_01",
+      "label": "Viajante",
+      "atlas_key": "woman_06"
+    },
+    {
+      "id": "village_man_01",
+      "label": "Morador camponês",
+      "atlas_key": "man_01"
+    },
+    {
+      "id": "merchant_man_01",
+      "label": "Comerciante",
+      "atlas_key": "man_02"
+    }
+  ]
+}
