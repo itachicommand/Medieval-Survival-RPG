@@ -33,6 +33,8 @@ var night_overlay: CanvasModulate
 var sleep_overlay: ColorRect
 var sleep_button: Button
 var near_home := false
+var shop_button: Button
+var assassinate_button: Button
 func _ready()->void:
 	history_entries = GameState.history_entries.duplicate()
 	_setup_input()
@@ -75,6 +77,13 @@ func _process(delta:float)->void:
 	if GameState.is_in_jail:return
 	elapsed+=delta
 	_update_daylight(delta)
+	if GameState.is_petrified:
+		GameState.petrification_seconds_left = maxf(0.0, GameState.petrification_seconds_left - delta)
+		if GameState.petrification_seconds_left <= 0.0:
+			GameState.is_petrified = false
+			GameState.notification_requested.emit("A maldição terminou. Hyato voltou ao normal.")
+			GameState.save_game()
+		return
 	if GameState.is_sleeping:
 		return
 	if elapsed>=8.0:
@@ -150,14 +159,18 @@ func _build_ui()->void:
 	interaction_bar.anchor_right=0.5
 	interaction_bar.anchor_top=1.0
 	interaction_bar.anchor_bottom=1.0
-	interaction_bar.offset_left=-115
-	interaction_bar.offset_right=115
+	interaction_bar.offset_left=-250
+	interaction_bar.offset_right=250
 	interaction_bar.offset_top=-62
 	interaction_bar.offset_bottom=-8
 	interaction_bar.add_theme_constant_override("separation",10)
 	add_child(interaction_bar)
 	_button(interaction_bar,"Conversar",func():_interact("talk"))
 	_button(interaction_bar,"Beijar",func():_interact("kiss"))
+	shop_button = _button(interaction_bar,"Comprar",func():_interact("shop"))
+	assassinate_button = _button(interaction_bar,"Assassinar",func():_interact("assassinate"))
+	shop_button.visible = false
+	assassinate_button.visible = false
 	interaction_bar.visible=false
 	sleep_button = Button.new()
 	sleep_button.text = "Entrar e dormir"
@@ -202,13 +215,14 @@ func _style_button(button:Button)->void:
 		tween.tween_property(button,"scale",Vector2.ONE,0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	)
 
-func _button(parent:Node,text:String,callback:Callable)->void:
+func _button(parent:Node,text:String,callback:Callable)->Button:
 	var button:=Button.new()
 	button.text=text
 	button.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
 	_style_button(button)
 	button.pressed.connect(callback)
 	parent.add_child(button)
+	return button
 
 func _toggle_menu()->void:
 	if is_instance_valid(menu_panel):
@@ -294,6 +308,7 @@ func _show_menu_tab(tab:String)->void:
 			_add_menu_line("Sede: %d / 100" % GameState.thirst)
 			_button(menu_content,"Comer uma maçã",func(): GameState.eat_apple(); _show_menu_tab("Inventário"))
 			_button(menu_content,"Beber água",func(): GameState.drink_water(); _show_menu_tab("Inventário"))
+			_add_menu_line("🔪 Facas: %d" % int(GameState.inventory.get("knife", 0)))
 			_add_menu_line("💰 Moedas: %d" % GameState.coins)
 			_add_menu_line("💍 Aliança: %s" % ("Sim" if GameState.ring_owned else "Não"))
 		"Ações":
@@ -356,6 +371,12 @@ func _update_nearby()->void:
 			best=d
 			nearby_npc=actor
 	interaction_bar.visible=is_instance_valid(nearby_npc) and not active_conversation
+	if is_instance_valid(shop_button):
+		shop_button.visible = is_instance_valid(nearby_npc) and str(nearby_npc.get_meta("special_role", "")) == "blacksmith"
+	if is_instance_valid(assassinate_button):
+		var target_is_unique := is_instance_valid(nearby_npc) and bool(nearby_npc.get_meta("unique_character", false))
+		var is_night := GameState.hour >= 20 or GameState.hour <= 4
+		assassinate_button.visible = is_instance_valid(nearby_npc) and is_night and int(GameState.inventory.get("knife", 0)) > 0 and not target_is_unique and not GameState.dead_npc_ids.has(str(nearby_npc.get("npc_id")))
 	social_system.check_jealousy(near_woman)
 	duplicate_elapsed += get_process_delta_time()
 	if duplicate_elapsed >= 3.0:
@@ -364,7 +385,19 @@ func _update_nearby()->void:
 func _set_girlfriend_icon(show:bool)->void:
 	if is_instance_valid(girlfriend_icon):girlfriend_icon.visible=show
 func _interact(action:String)->void:
-	if is_instance_valid(nearby_npc):nearby_npc.call("interact",action)
+	if not is_instance_valid(nearby_npc):
+		return
+	if action == "shop":
+		if str(nearby_npc.get_meta("special_role", "")) == "blacksmith":
+			GameState.buy_knife()
+		return
+	if action == "assassinate":
+		if GameState.assassinate_npc(str(nearby_npc.get("npc_id")), str(nearby_npc.get("npc_name"))):
+			nearby_npc.queue_free()
+			nearby_npc = null
+			_update_nearby()
+		return
+	nearby_npc.call("interact",action)
 
 func start_conversation(npc_name:String)->void:
 	if is_instance_valid(conversation_panel):conversation_panel.queue_free()
