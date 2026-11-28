@@ -17,6 +17,10 @@ var duplicate_elapsed := 0.0
 var health_warning: Control
 var witch_system
 var newspaper_panel: PanelContainer
+var menu_panel: PanelContainer
+var menu_content: VBoxContainer
+var menu_tab := "Status"
+var history_entries: Array[String] = []
 func _ready()->void:
 	_setup_input()
 	_build_ui()
@@ -34,7 +38,7 @@ func _ready()->void:
 	add_child(witch_system)
 	witch_system.newspaper_ready.connect(_show_newspaper)
 	GameState.state_changed.connect(_refresh)
-	GameState.notification_requested.connect(_show_message)
+	GameState.notification_requested.connect(_on_notification)
 	GameState.jail_sequence_started.connect(_show_jail_scene)
 	GameState.betrayal_started.connect(_spawn_ex_girlfriend)
 	_refresh()
@@ -59,22 +63,37 @@ func _build_ui()->void:
 	var background:=ColorRect.new()
 	background.color=Color("#202b25")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	var hud:=PanelContainer.new()
-	hud.position=Vector2(8,8)
-	hud.custom_minimum_size=Vector2(430,72)
+	hud.position=Vector2(10,10)
+	hud.custom_minimum_size=Vector2(390,66)
+	hud.add_theme_stylebox_override("panel",_panel_style(Color("#17251f"),Color("#c49a55"),2,12))
 	add_child(hud)
 	var column:=VBoxContainer.new()
+	column.add_theme_constant_override("separation",3)
 	hud.add_child(column)
 	clock_label=Label.new()
 	column.add_child(clock_label)
 	status_label=Label.new()
 	column.add_child(status_label)
 	girlfriend_icon=Label.new()
-	girlfriend_icon.text="👀 Girlfriend está de olho!"
-	girlfriend_icon.position=Vector2(650,12)
+	girlfriend_icon.text="♥  Ela está de olho!"
+	girlfriend_icon.position=Vector2(440,16)
+	girlfriend_icon.add_theme_color_override("font_color",Color("#ff9bb5"))
 	girlfriend_icon.visible=false
 	add_child(girlfriend_icon)
+	var menu_button:=Button.new()
+	menu_button.text="⋯"
+	menu_button.tooltip_text="Abrir menu"
+	menu_button.anchor_left=1.0
+	menu_button.anchor_right=1.0
+	menu_button.position=Vector2(-72,10)
+	menu_button.size=Vector2(60,54)
+	menu_button.add_theme_font_size_override("font_size",32)
+	_style_button(menu_button)
+	menu_button.pressed.connect(_toggle_menu)
+	add_child(menu_button)
 	health_warning=Control.new()
 	health_warning.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	health_warning.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -95,21 +114,22 @@ func _build_ui()->void:
 	message_label.anchor_bottom=0.89
 	message_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	message_label.add_theme_color_override("font_color",Color("#fff0cf"))
 	add_child(message_label)
-	_add_touch_direction("↑", "move_up", Vector2(92, -150))
-	_add_touch_direction("↓", "move_down", Vector2(92, -48))
-	_add_touch_direction("←", "move_left", Vector2(40, -99))
-	_add_touch_direction("→", "move_right", Vector2(144, -99))
+	_add_touch_direction("▲", "move_up", Vector2(92, -150))
+	_add_touch_direction("▼", "move_down", Vector2(92, -48))
+	_add_touch_direction("◀", "move_left", Vector2(40, -99))
+	_add_touch_direction("▶", "move_right", Vector2(144, -99))
 	var action_scroll := ScrollContainer.new()
-	action_scroll.anchor_left=0.02
+	action_scroll.anchor_left=0.23
 	action_scroll.anchor_right=0.98
-	action_scroll.anchor_top=0.90
+	action_scroll.anchor_top=0.91
 	action_scroll.anchor_bottom=0.99
 	action_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
 	action_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(action_scroll)
 	var actions:=HBoxContainer.new()
-	actions.add_theme_constant_override("separation",4)
+	actions.add_theme_constant_override("separation",7)
 	actions.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	action_scroll.add_child(actions)
 	_button(actions,"Falar",func():_interact("talk"))
@@ -117,26 +137,147 @@ func _build_ui()->void:
 	_button(actions,"Namorar",func():_interact("date"))
 	_button(actions,"Bater",func():_interact("hit"))
 	_button(actions,"Visitar",func():_interact("visit"))
-	_button(actions,"Comprar maçã",GameState.buy_apple)
-	_button(actions,"Vender 5",func():trade_system.offer_apple(5))
-	_button(actions,"Vender 10",func():trade_system.offer_apple(10))
-	_button(actions,"Vender 40",func():trade_system.offer_apple(40))
-	_button(actions,"Vender 99",func():trade_system.offer_apple(99))
-	_button(actions,"Empréstimo 10",func():social_system.request_loan("loan_shark_01",10))
-	_button(actions,"Empréstimo 20",func():social_system.request_loan("loan_shark_01",20))
-	_button(actions,"Cobrar",social_system.collect_loan)
-	_button(actions,"Aliança",social_system.wear_ring)
 	_button(actions,"Dormir",GameState.sleep_until_morning)
-	_button(actions,"Status",_show_status)
-	_button(actions,"Salvar",_save)
-	_button(actions,"Sair",_exit_game)
+
+func _panel_style(fill:Color,border:Color,border_width:int=2,radius:int=12)->StyleBoxFlat:
+	var style:=StyleBoxFlat.new()
+	style.bg_color=fill
+	style.border_color=border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	style.content_margin_left=12
+	style.content_margin_right=12
+	style.content_margin_top=10
+	style.content_margin_bottom=10
+	return style
+
+func _style_button(button:Button)->void:
+	button.custom_minimum_size=Vector2(96,46)
+	button.add_theme_font_size_override("font_size",16)
+	button.add_theme_color_override("font_color",Color("#fff1d4"))
+	button.add_theme_color_override("font_hover_color",Color("#ffffff"))
+	button.add_theme_color_override("font_pressed_color",Color("#ffe0a0"))
+	button.add_theme_stylebox_override("normal",_panel_style(Color("#344b3d"),Color("#c49a55"),2,10))
+	button.add_theme_stylebox_override("hover",_panel_style(Color("#496b51"),Color("#f0c978"),2,10))
+	button.add_theme_stylebox_override("pressed",_panel_style(Color("#202f29"),Color("#f5d28b"),3,10))
+	button.add_theme_stylebox_override("focus",_panel_style(Color("#344b3d"),Color("#f0c978"),2,10))
+	button.pressed.connect(func():
+		var tween:=create_tween()
+		tween.tween_property(button,"scale",Vector2(0.93,0.93),0.06)
+		tween.tween_property(button,"scale",Vector2.ONE,0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	)
+
 func _button(parent:Node,text:String,callback:Callable)->void:
-	var b:=Button.new()
-	b.text=text
-	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size=Vector2(0,44)
-	b.pressed.connect(callback)
-	parent.add_child(b)
+	var button:=Button.new()
+	button.text=text
+	button.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	_style_button(button)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+func _toggle_menu()->void:
+	if is_instance_valid(menu_panel):
+		menu_panel.queue_free()
+		menu_panel=null
+		return
+	menu_panel=PanelContainer.new()
+	menu_panel.anchor_left=0.5
+	menu_panel.anchor_right=0.5
+	menu_panel.anchor_top=0.5
+	menu_panel.anchor_bottom=0.5
+	menu_panel.offset_left=-270
+	menu_panel.offset_right=270
+	menu_panel.offset_top=-255
+	menu_panel.offset_bottom=255
+	menu_panel.z_index=25
+	menu_panel.add_theme_stylebox_override("panel",_panel_style(Color("#18231f"),Color("#d0a85e"),3,18))
+	add_child(menu_panel)
+	var outer:=VBoxContainer.new()
+	outer.add_theme_constant_override("separation",10)
+	menu_panel.add_child(outer)
+	var header:=HBoxContainer.new()
+	outer.add_child(header)
+	var heading:=Label.new()
+	heading.text="✦  MENU DO REINO"
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.add_theme_font_size_override("font_size",22)
+	heading.add_theme_color_override("font_color",Color("#f2d49b"))
+	header.add_child(heading)
+	var close:=Button.new()
+	close.text="✕"
+	close.custom_minimum_size=Vector2(48,42)
+	_style_button(close)
+	close.pressed.connect(func():
+		menu_panel.queue_free()
+		menu_panel=null
+	)
+	header.add_child(close)
+	var tabs:=HBoxContainer.new()
+	tabs.add_theme_constant_override("separation",5)
+	outer.add_child(tabs)
+	for tab in ["Status","Histórico","Inventário","Ações"]:
+		_button(tabs,tab,func():_show_menu_tab(tab))
+	menu_content=VBoxContainer.new()
+	menu_content.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	menu_content.add_theme_constant_override("separation",8)
+	outer.add_child(menu_content)
+	_show_menu_tab(menu_tab)
+
+func _show_menu_tab(tab:String)->void:
+	menu_tab=tab
+	if not is_instance_valid(menu_content):return
+	for child in menu_content.get_children():
+		child.queue_free()
+	match tab:
+		"Status":
+			_add_menu_line("HYATO CORVÜ  •  18 anos")
+			_add_menu_line("Vida: %d / 100" % GameState.health)
+			_add_menu_line("Moedas: %d" % GameState.coins)
+			_add_menu_line("Estado civil: %s" % GameState.civil_status)
+			_add_menu_line("Namorada: %s" % (GameState.girlfriend_name if GameState.girlfriend_id!="" else "Nenhuma"))
+			_add_menu_line("Dia %d  •  %02d:00" % [GameState.day,GameState.hour])
+			_add_menu_line("Casas no mundo: %d" % GameState.total_houses)
+		"Histórico":
+			_add_menu_line("ÚLTIMOS ACONTECIMENTOS")
+			if history_entries.is_empty():
+				_add_menu_line("Sua história ainda está começando...")
+			else:
+				for entry in history_entries:
+					_add_menu_line("• "+entry)
+		"Inventário":
+			_add_menu_line("MOCHILA DE HYATO")
+			_add_menu_line("🍎 Maçãs: %d" % GameState.apples)
+			_add_menu_line("💰 Moedas: %d" % GameState.coins)
+			_add_menu_line("💍 Aliança: %s" % ("Sim" if GameState.ring_owned else "Não"))
+		"Ações":
+			_add_menu_line("AÇÕES DO JOGO")
+			_button(menu_content,"Comprar maçã • 5 moedas",GameState.buy_apple)
+			_button(menu_content,"Vender maçã • 5 moedas",func():trade_system.offer_apple(5))
+			_button(menu_content,"Vender maçã • 10 moedas",func():trade_system.offer_apple(10))
+			_button(menu_content,"Vender maçã • 40 moedas",func():trade_system.offer_apple(40))
+			_button(menu_content,"Vender maçã • 99 moedas",func():trade_system.offer_apple(99))
+			_button(menu_content,"Pedir empréstimo • 10",func():social_system.request_loan("loan_shark_01",10))
+			_button(menu_content,"Pedir empréstimo • 20",func():social_system.request_loan("loan_shark_01",20))
+			_button(menu_content,"Cobrar empréstimo",social_system.collect_loan)
+			_button(menu_content,"Comprar aliança",social_system.wear_ring)
+			_button(menu_content,"Salvar jogo",_save)
+			_button(menu_content,"Sair do jogo",_exit_game)
+
+func _add_menu_line(value:String)->void:
+	var label:=Label.new()
+	label.text=value
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color",Color("#f4e7cb"))
+	menu_content.add_child(label)
+
+func _on_notification(message:String)->void:
+	history_entries.push_front(message)
+	if history_entries.size()>30:
+		history_entries.resize(30)
+	_show_message(message)
+	if is_instance_valid(menu_panel) and menu_tab=="Histórico":
+		_show_menu_tab("Histórico")
+
 func _update_nearby()->void:
 	nearby_npc=null
 	if not is_instance_valid(world_view) or not is_instance_valid(world_view.get("player")):return
@@ -177,9 +318,6 @@ func _refresh()->void:
 func _show_message(text:String)->void:
 	if is_instance_valid(message_label):message_label.text=text
 	_refresh()
-func _show_status()->void:
-	var gf:=GameState.girlfriend_name if GameState.girlfriend_id!="" else "Nenhuma"
-	_show_message("Hyato Corvü | 18 anos (fixos) | %s | Girlfriend: %s | Dia %d | Casas: %d" % [GameState.civil_status,gf,GameState.day,GameState.total_houses])
 func _spawn_ex_girlfriend(_name:String)->void:
 	if not is_instance_valid(world_view) or not is_instance_valid(world_view.player):return
 	var marker:=ColorRect.new()
@@ -217,7 +355,9 @@ func _add_touch_direction(label_text:String, action:String, point:Vector2)->void
 	button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	button.position=point
 	button.size=Vector2(48,48)
+	button.custom_minimum_size=Vector2(48,48)
 	button.add_theme_font_size_override("font_size",22)
+	_style_button(button)
 	button.button_down.connect(func():Input.action_press(action))
 	button.button_up.connect(func():Input.action_release(action))
 	add_child(button)
