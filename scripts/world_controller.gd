@@ -9,6 +9,7 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_villagers()
 	_spawn_princess_once()
+	_spawn_special_npcs()
 	_spawn_hazards()
 	_spawn_trees()
 	_spawn_home()
@@ -200,3 +201,23 @@ func _spawn_home() -> void:
 	shape.shape = rect
 	collision.add_child(shape)
 	add_child(collision)
+
+func _spawn_special_npcs() -> void:
+	var definitions := [
+		{"id":"beggar_marta","name":"Marta","skin":"village_woman_02","female":true,"role":"beggar","position":Vector2(850,500)},
+		{"id":"farmer_lina","name":"Lina","skin":"village_woman_01","female":true,"role":"farmer","position":Vector2(350,900)},
+		{"id":"blacksmith_helga","name":"Helga","skin":"guard_woman_01","female":true,"role":"blacksmith","position":Vector2(620,350)},
+		{"id":"witch_morwen","name":"Morwen","skin":"witch_morwen","female":true,"role":"witch","position":Vector2(2150,1080)},
+		{"id":"guard_edric","name":"Edric","skin":"merchant_man_01","female":false,"role":"guard","position":Vector2(2050,500)},
+		{"id":"noble_isolde","name":"Lady Isolde","skin":"noble_woman_01","female":true,"role":"noble","position":Vector2(1450,300)}
+	]
+	for data in definitions:
+		if GameState.dead_npc_ids.has(data.id):
+			continue
+		var actor = NPC_SCENE.instantiate()
+		actor.call("configure", data.id, data.name, data.skin, data.female)
+		actor.set_meta("special_role", data.role)
+		actor.set_meta("unique_character", true)
+		actor.position = data.position
+		add_child(actor)
+		npc_nodes.append(actor)
