@@ -29,3 +29,11 @@ Abra o projeto no Godot 4.3 ou superior e execute scenes/Main.tscn.
 
 ## Importante: estado do desenvolvimento
 Esta é uma base jogável/protótipo de sistemas. O cenário, casas e personagens ainda usam formas e cores temporárias. Ainda faltam arte final anime 2D, spritesheets e animações reais, ilustrações de beijo por skin, colisões e interiores das casas, pathfinding/rotinas completas de NPCs, diálogos ramificados, economia com compradores posicionados no mundo, tribunal ilustrado com elenco, áudio, otimização e testes em aparelhos Android. O mapa atual contém 120 marcadores de casas, não 120 interiores construídos.
+
+
+## Interação e conversas
+- Os botões de interação Conversar e Beijar só aparecem quando Hyato está perto de um NPC.
+- Conversar abre uma janela de diálogo com categorias Negativa, Neutra, Positiva e Acusa; cada categoria oferece quatro respostas selecionáveis.
+- Acusações de bruxaria geram uma reação desesperada; acusar de roubo encerra a conversa com uma reação hostil.
+- O sistema suporta até 2.000 trocas por conversa. As falas atuais são ramificações pré-escritas e selecionadas por categoria/humor, não geração por IA em tempo real.
+- O controle direcional foi substituído por um analógico virtual desenhado com 50% de opacidade.
