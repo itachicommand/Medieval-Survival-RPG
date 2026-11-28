@@ -65,22 +65,34 @@ func _spawn_player() -> void:
 	player.add_child(camera)
 	camera.make_current()
 func _spawn_villagers() -> void:
-	var names := ["Aveline","Breno","Celina","Dário","Elena","Fiora","Gael","Helena","Ivo","Júlia","Klaus","Lívia"]
-	var female_skins := ["village_woman_01","village_woman_02","merchant_woman_01","noble_woman_01"]
-	var male_skins := ["village_man_01","merchant_man_01"]
-	for i in range(24):
-		var actor=NPC_SCENE.instantiate()
-		var female := i%3 != 2
-		var skin:String=female_skins[randi_range(0,female_skins.size()-1)] if female else male_skins[randi_range(0,male_skins.size()-1)]
-		var npc_id := "villager_%03d" % (i+1)
-		var display_name := names[i%names.size()]+" %d" % (i+1)
+	# 80 moradores comuns, distribuídos por toda a vila.
+	var names := [
+		"Aveline", "Breno", "Celina", "Dário", "Elena", "Fiora", "Gael", "Helena", "Ivo", "Júlia",
+		"Klaus", "Lívia", "Maíra", "Nicolas", "Odette", "Pietro", "Quésia", "Ravi", "Selene", "Tobias",
+		"Ursula", "Valentim", "Willa", "Xavier", "Yara", "Zeno", "Amélia", "Baltazar", "Clara", "Dante",
+		"Estela", "Felipe", "Greta", "Hugo", "Isadora", "Jonas", "Kiara", "Leon", "Mirela", "Nuno",
+		"Olívia", "Pascal", "Rosa", "Samuel", "Teresa", "Ulric", "Violeta", "Wesley", "Alina", "Bento",
+		"Catarina", "Dimitri", "Eloá", "Frederico", "Glória", "Heitor", "Inês", "Joaquim", "Lorenzo", "Marta",
+		"Noah", "Orlando", "Penélope", "Raul", "Sofia", "Tomás", "Valéria", "William", "Yasmin", "Zara",
+		"Adelaide", "Bernardo", "Cecília", "Domênico", "Emília", "Flávio", "Guilherme", "Luna", "Marina", "Otávio"
+	]
+	var female_skins := ["village_woman_01", "village_woman_02", "merchant_woman_01", "noble_woman_01"]
+	var male_skins := ["village_man_01", "merchant_man_01"]
+	for i in range(names.size()):
+		var actor = NPC_SCENE.instantiate()
+		var female := i % 3 != 2
+		var skin: String = female_skins[randi_range(0, female_skins.size() - 1)] if female else male_skins[randi_range(0, male_skins.size() - 1)]
+		var npc_id := "villager_%03d" % (i + 1)
+		var display_name: String = names[i]
 		var saved: Dictionary = GameState.npc_snapshots.get(npc_id, {})
 		if not saved.is_empty():
 			display_name = str(saved.get("name", display_name))
 			skin = str(saved.get("skin_id", skin))
 			female = bool(saved.get("is_female", female))
-		actor.call("configure",npc_id,display_name,skin,female)
-		actor.position=Vector2(float(saved.get("x",170+(i%8)*150)),float(saved.get("y",150+int(i/8)*190)))
+		actor.call("configure", npc_id, display_name, skin, female)
+		# Grade de 10 colunas por 8 fileiras para espalhar os moradores pelo mapa.
+		var spawn_position := Vector2(180.0 + float(i % 10) * 205.0, 160.0 + float(int(i / 10)) * 140.0)
+		actor.position = Vector2(float(saved.get("x", spawn_position.x)), float(saved.get("y", spawn_position.y)))
 		add_child(actor)
 		npc_nodes.append(actor)
 func _spawn_princess_once() -> void:
