@@ -520,6 +520,7 @@ func _start_sleep() -> void:
 	GameState.is_sleeping = true
 	GameState.save_game()
 	if is_instance_valid(world_view) and is_instance_valid(world_view.get("player")):
+		world_view.player.global_position = Vector2(1440, 1160)
 		world_view.player.visible = false
 	if is_instance_valid(sleep_button):
 		sleep_button.visible = false
