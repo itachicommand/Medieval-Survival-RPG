@@ -393,7 +393,9 @@ func _choose_conversation(category:String,index:int)->void:
 		_show_conversation_category("Neutra" if category=="Acusa" else category)
 
 func _render_conversation(result:Dictionary)->void:
-	if is_instance_valid(conversation_text):conversation_text.text=str(result.get("npc",""))
+	if is_instance_valid(conversation_text):
+		conversation_text.text=str(result.get("npc",""))
+		_on_notification(conversation_text.text)
 
 func _end_conversation()->void:
 	if is_instance_valid(conversation_panel):conversation_panel.queue_free()
