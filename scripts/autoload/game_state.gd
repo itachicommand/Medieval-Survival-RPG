@@ -14,6 +14,8 @@ var player_name := "Hyato Corvü"
 var player_age := 18
 var coins := 50
 var health := 100
+var hunger := 100
+var thirst := 100
 var civil_status := "Solteiro"
 var girlfriend_id := ""
 var girlfriend_name := ""
@@ -51,6 +53,16 @@ func _ready() -> void:
 func advance_hour() -> void:
 	if is_in_jail or is_sleeping: return
 	hour += 1
+	hunger = maxi(0, hunger - 3)
+	thirst = maxi(0, thirst - 4)
+	if hunger == 0:
+		health = maxi(0, health - 4)
+	if thirst == 0:
+		health = maxi(0, health - 7)
+	if hunger <= 20:
+		notification_requested.emit("Hyato está com muita fome. Procure comida!")
+	if thirst <= 20:
+		notification_requested.emit("Hyato está com sede. Encontre água!")
 	if hour >= 24:
 		hour = 0
 		day += 1
@@ -67,6 +79,21 @@ func sleep_until_morning() -> void:
 	day_changed.emit(day)
 	state_changed.emit()
 	save_game()
+
+func eat_apple() -> bool:
+	if apples <= 0:
+		notification_requested.emit("Você não tem maçãs para comer.")
+		return false
+	apples -= 1
+	hunger = mini(100, hunger + 28)
+	notification_requested.emit("Hyato comeu uma maçã. Fome: %d/100." % hunger)
+	_changed()
+	return true
+
+func drink_water() -> void:
+	thirst = mini(100, thirst + 35)
+	notification_requested.emit("Hyato bebeu água. Sede: %d/100." % thirst)
+	_changed()
 
 func buy_apple() -> bool:
 	if coins < 5:
@@ -199,6 +226,8 @@ func reset_new_game() -> void:
 	player_age = 18
 	coins = 50
 	health = MAX_HEALTH
+	hunger = 100
+	thirst = 100
 	civil_status = "Solteiro"
 	girlfriend_id = ""
 	girlfriend_name = ""
@@ -264,7 +293,7 @@ func save_game() -> void:
 	var data := {
 		"save_version": 2,
 		"player_name": player_name, "player_age": 18,
-		"coins": coins, "health": health, "civil_status": civil_status,
+		"coins": coins, "health": health, "hunger": hunger, "thirst": thirst, "civil_status": civil_status,
 		"girlfriend_id": girlfriend_id, "girlfriend_name": girlfriend_name,
 		"day": day, "hour": hour, "is_in_jail": is_in_jail,
 		"jail_days_remaining": jail_days_remaining, "next_romance_day": next_romance_day,
@@ -298,6 +327,8 @@ func load_game() -> void:
 	player_age = 18
 	coins = int(parsed.get("coins", coins))
 	health = clampi(int(parsed.get("health", health)), 0, MAX_HEALTH)
+	hunger = clampi(int(parsed.get("hunger", 100)), 0, 100)
+	thirst = clampi(int(parsed.get("thirst", 100)), 0, 100)
 	girlfriend_id = str(parsed.get("girlfriend_id", ""))
 	girlfriend_name = str(parsed.get("girlfriend_name", ""))
 	civil_status = str(parsed.get("civil_status", "Namorando" if girlfriend_id != "" else "Solteiro"))
