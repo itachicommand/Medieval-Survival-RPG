@@ -53,6 +53,7 @@ var witch_event_day := -1
 var is_petrified := false
 var petrification_seconds_left := 0.0
 var night_swoon_prevented_day := -1
+var marta_generosity := 0
 
 func _ready() -> void:
 	randomize()
@@ -74,6 +75,12 @@ func advance_hour() -> void:
 	if hour >= 24:
 		hour = 0
 		day += 1
+		for record_index in range(night_kill_records.size()):
+			var record: Dictionary = night_kill_records[record_index]
+			if int(record.get("day", day)) < day and not bool(record.get("reported", false)):
+				record["reported"] = true
+				night_kill_records[record_index] = record
+				notification_requested.emit("Rumor na vila: %s desapareceu durante a noite. Ninguém sabe quem foi." % str(record.get("name", "Um morador")))
 		day_changed.emit(day)
 		state_changed.emit()
 	save_game()
@@ -272,6 +279,26 @@ func start_petrification() -> void:
 	notification_requested.emit("Morwen lançou uma maldição! Hyato virou pedra por 20 segundos.")
 	save_game()
 
+func donate_to_marta() -> bool:
+	if coins < 5:
+		notification_requested.emit("Você precisa de 5 moedas para ajudar Marta.")
+		return false
+	coins -= 5
+	marta_generosity += 1
+	notification_requested.emit("Você doou 5 moedas para Marta. Ela agradece e promete se lembrar da sua bondade.")
+	_changed()
+	return true
+
+func buy_harvest() -> bool:
+	if coins < 8:
+		notification_requested.emit("Você precisa de 8 moedas para comprar a colheita.")
+		return false
+	coins -= 8
+	apples += 2
+	notification_requested.emit("Você comprou duas maçãs frescas de Lina por 8 moedas.")
+	_changed()
+	return true
+
 func respond_to_guard(choice: int) -> void:
 	if choice == 0 or choice == 2:
 		guard_suspicion = mini(100, guard_suspicion + 15)
@@ -327,6 +354,7 @@ func reset_new_game() -> void:
 	is_petrified = false
 	petrification_seconds_left = 0.0
 	night_swoon_prevented_day = -1
+	marta_generosity = 0
 	save_game()
 	state_changed.emit()
 
@@ -379,7 +407,7 @@ func save_game() -> void:
 		"settings_snapshot": settings_snapshot, "girlfriend_day_off": girlfriend_day_off, "married": married,
 		"inventory": inventory, "dead_npc_ids": dead_npc_ids, "night_kill_records": night_kill_records,
 		"guard_suspicion": guard_suspicion, "witch_event_day": witch_event_day,
-		"night_swoon_prevented_day": night_swoon_prevented_day
+		"night_swoon_prevented_day": night_swoon_prevented_day, "marta_generosity": marta_generosity
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -441,6 +469,7 @@ func load_game() -> void:
 	guard_suspicion = int(parsed.get("guard_suspicion", 0))
 	witch_event_day = int(parsed.get("witch_event_day", -1))
 	night_swoon_prevented_day = int(parsed.get("night_swoon_prevented_day", -1))
+	marta_generosity = int(parsed.get("marta_generosity", 0))
 	is_petrified = false
 	petrification_seconds_left = 0.0
 	state_changed.emit()
