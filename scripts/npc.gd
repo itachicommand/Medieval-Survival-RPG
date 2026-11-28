@@ -57,6 +57,25 @@ func _ready() -> void:
 	interaction.kiss_scene_requested.connect(_kiss_scene)
 
 func interact(action: String) -> void:
+	var role := str(get_meta("special_role", ""))
+	if action == "talk" and role == "witch":
+		GameState.start_petrification()
+		return
+	if action == "talk" and role == "beggar":
+		GameState.notification_requested.emit("Marta: Uma moedinha, viajante? A vila anda cheia de histórias...")
+		return
+	if action == "talk" and role == "farmer":
+		GameState.notification_requested.emit("Lina: A colheita está boa hoje. Volte antes do anoitecer.")
+		return
+	if action == "talk" and role == "blacksmith":
+		GameState.notification_requested.emit("Helga: Uma faca custa 77 moedas. Escolha Comprar para adquirir.")
+		return
+	if action == "talk" and role == "guard":
+		GameState.notification_requested.emit("Edric: Onde você esteve durante a noite? Responda com cuidado.")
+		return
+	if action == "talk" and role == "noble":
+		GameState.notification_requested.emit("Lady Isolde: A corte está cheia de rumores hoje.")
+		return
 	match action:
 		"talk": interaction.talk()
 		"kiss": interaction.kiss()
@@ -68,7 +87,23 @@ func _kiss_scene(_id: String, appearance: String) -> void:
 	get_tree().call_group("game_ui", "show_kiss_scene", appearance)
 
 func _process(delta: float) -> void:
-	if GameState.is_in_jail or GameState.is_sleeping:
+	var role := str(get_meta("special_role", ""))
+	if role != "":
+		var should_be_visible := true
+		match role:
+			"beggar": should_be_visible = GameState.hour >= 6 and GameState.hour < 22
+			"farmer": should_be_visible = GameState.hour >= 6 and GameState.hour < 18
+			"blacksmith": should_be_visible = GameState.hour >= 8 and GameState.hour < 18
+			"witch": should_be_visible = GameState.hour == 4
+			"guard": should_be_visible = GameState.hour >= 20 or GameState.hour < 5
+			"noble": should_be_visible = GameState.hour >= 10 and GameState.hour < 20
+		visible = should_be_visible
+		monitoring = should_be_visible
+		if role == "witch" and should_be_visible:
+			var player := get_tree().get_first_node_in_group("world_player")
+			if is_instance_valid(player) and player.global_position.distance_to(global_position) <= 95.0:
+				GameState.start_petrification()
+	if GameState.is_in_jail or GameState.is_sleeping or GameState.is_petrified:
 		return
 	var phase := _get_routine_phase()
 	if phase != routine_phase:
