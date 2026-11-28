@@ -12,7 +12,7 @@ RPG medieval 2D top-down para Android, em orientação horizontal (landscape), d
 - Relógio de 00 a 23; dormir avança para 06:00 do dia seguinte.
 - Mundo top-down com 200 marcadores de casas e 80 moradores comuns.
 - Princesa Abbe permanece como personagem única.
-- Catálogo de NPCs especiais em `data/expanded_npc_roster.json`: Marta (mendiga), Lina (camponesa), Helga (ferreira), Morwen (bruxa), Edric (guarda) e Lady Isolde (nobre).
+- Elenco especial em `data/expanded_npc_roster.json`: Marta (mendiga), Lina (camponesa), Helga (ferreira), Morwen (bruxa), Edric (guarda), Lady Isolde (nobre) e Princesa Abbe (personagem única já existente).
 - Helga vende uma faca por 77 moedas.
 - Morwen tem encontro planejado às 04:00 e pode petrificar Hyato por 20 segundos; integração ainda pendente.
 
